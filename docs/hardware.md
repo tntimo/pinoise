@@ -24,6 +24,15 @@
 
 The screw holes are not flush: the flange sits partway down the side.
 
+### Volume reference
+
+Volume levels in `pinoise.cpp` are tuned against this setup:
+
+- Pico-Audio trimmer at its factory midpoint, as it came out of the box.
+- The board's own speaker.
+
+With it, -12 dB is low but audible. `VOLUME_MIN_DB` is 6 dB lower, -18, a starting guess to tune by ear. Nothing here was measured. Moving the trimmer or changing the speaker shifts the range: retune `VOLUME_MIN_DB`.
+
 ## Pins and breadboard wiring
 
 The audio board needs 6 connections and does not use GP22. Signals come from the [Waveshare Pico-Audio wiki](https://waveshare.com/wiki/Pico-Audio), pin numbers from the [official Pico 2 pinout](https://github.com/raspberrypi/documentation/blob/master/documentation/asciidoc/microcontrollers/pico-series/images/pico-2-r4-pinout.svg). Checked 27 November 2026; the schematic wiring was not checked.

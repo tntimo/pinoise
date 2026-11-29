@@ -1,4 +1,5 @@
 // Hardware test: plays quiet brown noise through the Pico-Audio board.
+#include <math.h>
 #include "pico/stdlib.h"
 #include "hardware/clocks.h"
 #include "hardware/pio.h"
@@ -17,9 +18,25 @@ static constexpr uint PIN_BCK = 27; // LRCK is BCK + 1 (GP28)
 // The rate is produced in main() by the PIO clock divider.
 static constexpr uint SAMPLE_RATE = 48000;
 
-// Output is divided by 2^2 (-12 dB): quiet enough for a first test; the board's
-// trimmer sets the rest. Higher = quieter.
-static constexpr int VOLUME_SHIFT = 2;
+// Volume is a level from 0 (silent) to VOLUME_MAX (full scale). Levels 1 to
+// VOLUME_MAX are the 64 audible ones, evenly spaced in dB from VOLUME_MIN_DB up
+// to 0 dB, so each step is the same (0.29 dB). VOLUME_MIN_DB depends on the
+// trimmer and speaker: see "Volume reference" in docs/hardware.md. Level 22 is
+// -12 dB: quiet enough for a first test.
+static constexpr int VOLUME_MAX = 64;
+static constexpr int VOLUME_LEVEL = 28;
+static constexpr float VOLUME_MIN_DB = -18.0f;
+
+// Gain 2^15 is full scale. A 16-bit sample times a gain of at most 2^15 fits in
+// 32 bits, and the quietest level (about 4100) stays distinct from its neighbours.
+static constexpr int GAIN_ONE = 1 << 15;
+
+// Gain for a level: 0 for level 0, else GAIN_ONE * 10^(dB / 20).
+static int32_t volume_gain(int level) {
+    if (level <= 0) return 0;
+    float db = VOLUME_MIN_DB * (VOLUME_MAX - level) / (VOLUME_MAX - 1);
+    return (int32_t)(GAIN_ONE * powf(10.0f, db / 20.0f));
+}
 
 // 100 ms: the usual rule of thumb for a press to feel instant, and much longer
 // than a contact bounce (a few ms), so one press is almost never read twice.
@@ -102,6 +119,7 @@ int main() {
     // (and any other tasks) are alive.
     watchdog_enable(WATCHDOG_TIMEOUT_MS, true);
 
+    const int32_t gain = volume_gain(VOLUME_LEVEL);
     uint32_t count = 0;
     bool playing = true;
     bool was_pressed = false;
@@ -112,7 +130,7 @@ int main() {
             if (pressed && !was_pressed) playing = !playing;
             was_pressed = pressed;
         }
-        uint16_t s = playing ? (uint16_t)(brown() >> VOLUME_SHIFT) : 0;
+        uint16_t s = playing ? (uint16_t)((brown() * gain) / GAIN_ONE) : 0;
         pio_sm_put_blocking(pio, sm, ((uint32_t)s << 16) | s);
         if ((++count & WATCHDOG_FEED_MASK) == 0) watchdog_update();
     }
