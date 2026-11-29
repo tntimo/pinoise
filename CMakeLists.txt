@@ -35,13 +35,13 @@ pico_sdk_init()
 
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(pinoise pinoise.cpp )
+add_executable(pinoise pinoise.cpp)
 
 pico_set_program_name(pinoise "pinoise")
 pico_set_program_version(pinoise "0.1")
 
 # Generate PIO header
-pico_generate_pio_header(pinoise ${CMAKE_CURRENT_LIST_DIR}/blink.pio)
+pico_generate_pio_header(pinoise ${CMAKE_CURRENT_LIST_DIR}/i2s.pio)
 
 # Modify the below lines to enable/disable output over UART/USB
 pico_enable_stdio_uart(pinoise 0)
@@ -58,9 +58,8 @@ target_include_directories(pinoise PRIVATE
 
 # Add any user requested libraries
 target_link_libraries(pinoise 
-        hardware_spi
-        hardware_dma
         hardware_pio
+        hardware_clocks
         hardware_watchdog
         )
 

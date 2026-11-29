@@ -1,0 +1,42 @@
+; I2S output, 16-bit stereo. OUT pin = DIN, side-set base = BCK, base+1 = LRCK.
+
+.program i2s
+.side_set 2
+
+bitloop1:
+    out pins, 1       side 0b10
+    jmp x-- bitloop1  side 0b11
+    out pins, 1       side 0b00
+    set x, 14         side 0b01
+bitloop0:
+    out pins, 1       side 0b00
+    jmp x-- bitloop0  side 0b01
+    out pins, 1       side 0b10
+public entry_point:
+    set x, 14         side 0b11
+
+% c-sdk {
+static inline void i2s_program_init(
+    PIO pio,
+    uint sm,
+    uint offset,
+    uint din_pin,
+    uint bck_pin,
+    float clkdiv
+) {
+    pio_gpio_init(pio, din_pin);
+    pio_gpio_init(pio, bck_pin);
+    pio_gpio_init(pio, bck_pin + 1);
+    pio_sm_set_consecutive_pindirs(pio, sm, din_pin, 1, true);
+    pio_sm_set_consecutive_pindirs(pio, sm, bck_pin, 2, true);
+
+    pio_sm_config c = i2s_program_get_default_config(offset);
+    sm_config_set_out_pins(&c, din_pin, 1);
+    sm_config_set_sideset_pins(&c, bck_pin);
+    sm_config_set_out_shift(&c, false, true, 32);
+    sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_TX);
+    sm_config_set_clkdiv(&c, clkdiv);
+    pio_sm_init(pio, sm, offset + i2s_offset_entry_point, &c);
+    pio_sm_set_enabled(pio, sm, true);
+}
+%}

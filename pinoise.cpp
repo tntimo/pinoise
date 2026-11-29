@@ -1,112 +1,91 @@
-#include <stdio.h>
+// Hardware test: plays quiet brown noise through the Pico-Audio board.
 #include "pico/stdlib.h"
-#include "hardware/spi.h"
-#include "hardware/dma.h"
+#include "hardware/clocks.h"
 #include "hardware/pio.h"
+#include "hardware/sync.h"
 #include "hardware/watchdog.h"
+#include "hardware/structs/ioqspi.h"
+#include "hardware/structs/sio.h"
+#include "i2s.pio.h"
 
-// SPI Defines
-// We are going to use SPI 0, and allocate it to the following GPIO pins
-// Pins can be changed, see the GPIO function select table in the datasheet for information on GPIO assignments
-#define SPI_PORT spi0
-#define PIN_MISO 16
-#define PIN_CS   17
-#define PIN_SCK  18
-#define PIN_MOSI 19
+static constexpr uint PIN_DIN = 26;
+static constexpr uint PIN_BCK = 27; // LRCK is BCK + 1 (GP28)
+static constexpr uint SAMPLE_RATE = 48000;
+static constexpr int VOLUME_SHIFT = 2; // higher = quieter
 
-// Data will be copied from src to dst
-const char src[] = "Hello, world! (from DMA)";
-char dst[count_of(src)];
+static uint32_t rng_state = 2463534242u;
 
-#include "blink.pio.h"
-
-void blink_pin_forever(PIO pio, uint sm, uint offset, uint pin, uint freq) {
-    blink_program_init(pio, sm, offset, pin);
-    pio_sm_set_enabled(pio, sm, true);
-
-    printf("Blinking pin %d at %d Hz\n", pin, freq);
-
-    // PIO counter program takes 3 more cycles in total than we pass as
-    // input (wait for n + 1; mov; jmp)
-    pio->txf[sm] = (125000000 / (2 * freq)) - 3;
+// Pseudo-random 16-bit number (xorshift32).
+static int16_t rand16() {
+    rng_state ^= rng_state << 13;
+    rng_state ^= rng_state >> 17;
+    rng_state ^= rng_state << 5;
+    return (int16_t)(rng_state >> 16);
 }
 
+// Brown noise is random numbers added up over time (a random walk):
+//   - Fast random jitter cancels out when summed; slow drift survives.
+//     That boosts the low frequencies, which is the deep rumble.
+//   - The leak pulls the sum back toward 0 each sample, so it can't wander
+//     off. It removes everything below about 8 Hz, which is inaudible.
+//   - The >> 6 keeps each step small so the sum stays in 16-bit range.
+static int16_t brown() {
+    static int32_t y = 0;
+    y += rand16() >> 6;
+    y -= y >> 10;
+    if (y > 32767) y = 32767;
+    if (y < -32768) y = -32768;
+    return (int16_t)y;
+}
 
-
-
-int main()
-{
-    stdio_init_all();
-
-    // SPI initialisation. This example will use SPI at 1MHz.
-    spi_init(SPI_PORT, 1000*1000);
-    gpio_set_function(PIN_MISO, GPIO_FUNC_SPI);
-    gpio_set_function(PIN_CS,   GPIO_FUNC_SIO);
-    gpio_set_function(PIN_SCK,  GPIO_FUNC_SPI);
-    gpio_set_function(PIN_MOSI, GPIO_FUNC_SPI);
-    
-    // Chip select is active-low, so we'll initialise it to a driven-high state
-    gpio_set_dir(PIN_CS, GPIO_OUT);
-    gpio_put(PIN_CS, 1);
-    // For more examples of SPI use see https://github.com/raspberrypi/pico-examples/tree/master/spi
-
-    // Get a free channel, panic() if there are none
-    int chan = dma_claim_unused_channel(true);
-    
-    // 8 bit transfers. Both read and write address increment after each
-    // transfer (each pointing to a location in src or dst respectively).
-    // No DREQ is selected, so the DMA transfers as fast as it can.
-    
-    dma_channel_config c = dma_channel_get_default_config(chan);
-    channel_config_set_transfer_data_size(&c, DMA_SIZE_8);
-    channel_config_set_read_increment(&c, true);
-    channel_config_set_write_increment(&c, true);
-    
-    dma_channel_configure(
-        chan,          // Channel to be configured
-        &c,            // The configuration we just created
-        dst,           // The initial write address
-        src,           // The initial read address
-        count_of(src), // Number of transfers; in this case each is 1 byte.
-        true           // Start immediately.
+// Reads the BOOTSEL button (flash chip select pin), from raspberrypi/pico-examples
+// picoboard/button. Runs from RAM with interrupts off for about 10 us, which the
+// PIO FIFO (8 samples, 166 us) covers.
+static bool __no_inline_not_in_flash_func(bootsel_pressed)() {
+    uint32_t flags = save_and_disable_interrupts();
+    hw_write_masked(
+        &ioqspi_hw->io[1].ctrl,
+        GPIO_OVERRIDE_LOW << IO_QSPI_GPIO_QSPI_SS_CTRL_OEOVER_LSB,
+        IO_QSPI_GPIO_QSPI_SS_CTRL_OEOVER_BITS
     );
-    
-    // We could choose to go and do something else whilst the DMA is doing its
-    // thing. In this case the processor has nothing else to do, so we just
-    // wait for the DMA to finish.
-    dma_channel_wait_for_finish_blocking(chan);
-    
-    // The DMA has now copied our text from the transmit buffer (src) to the
-    // receive buffer (dst), so we can print it out from there.
-    puts(dst);
+    for (volatile int i = 0; i < 1000; ++i);
+    bool pressed = !(sio_hw->gpio_hi_in & SIO_GPIO_HI_IN_QSPI_CSN_BITS);
+    hw_write_masked(
+        &ioqspi_hw->io[1].ctrl,
+        GPIO_OVERRIDE_NORMAL << IO_QSPI_GPIO_QSPI_SS_CTRL_OEOVER_LSB,
+        IO_QSPI_GPIO_QSPI_SS_CTRL_OEOVER_BITS
+    );
+    restore_interrupts(flags);
+    return pressed;
+}
 
-    // PIO Blinking example
+int main() {
+    stdio_init_all(); // enables USB reset so picotool can reflash without BOOTSEL
     PIO pio = pio0;
-    uint offset = pio_add_program(pio, &blink_program);
-    printf("Loaded program at %d\n", offset);
-    
-    #ifdef PICO_DEFAULT_LED_PIN
-    blink_pin_forever(pio, 0, offset, PICO_DEFAULT_LED_PIN, 3);
-    #else
-    blink_pin_forever(pio, 0, offset, 6, 3);
-    #endif
-    // For more pio examples see https://github.com/raspberrypi/pico-examples/tree/master/pio
+    uint sm = 0;
+    uint offset = pio_add_program(pio, &i2s_program);
+    // 2 PIO cycles per BCK edge pair, 32 BCK per frame.
+    float clkdiv = (float)clock_get_hz(clk_sys) / (SAMPLE_RATE * 32 * 2);
+    i2s_program_init(pio, sm, offset, PIN_DIN, PIN_BCK, clkdiv);
 
-    // Watchdog example code
-    if (watchdog_caused_reboot()) {
-        printf("Rebooted by Watchdog!\n");
-        // Whatever action you may take if a watchdog caused a reboot
-    }
-    
-    // Enable the watchdog, requiring the watchdog to be updated every 100ms or the chip will reboot
-    // second arg is pause on debug which means the watchdog will pause when stepping through code
-    watchdog_enable(100, 1);
-    
-    // You need to call this function at least more often than the 100ms in the enable call to prevent a reboot
-    watchdog_update();
+    // TEST ONLY: the loop just feeds the watchdog unconditionally, so it only
+    // catches a total hang. It does not check that audio is actually playing.
+    // The real firmware must feed it only after verifying the audio path
+    // (and any other tasks) are alive.
+    watchdog_enable(1000, true);
 
+    uint32_t count = 0;
+    bool playing = true;
+    bool was_pressed = false;
     while (true) {
-        printf("Hello, world!\n");
-        sleep_ms(1000);
+        // Poll BOOTSEL every 480 samples (10 ms); a press toggles playback.
+        if (count % 480 == 0) {
+            bool pressed = bootsel_pressed();
+            if (pressed && !was_pressed) playing = !playing;
+            was_pressed = pressed;
+        }
+        uint16_t s = playing ? (uint16_t)(brown() >> VOLUME_SHIFT) : 0;
+        pio_sm_put_blocking(pio, sm, ((uint32_t)s << 16) | s);
+        if ((++count & 0x3FF) == 0) watchdog_update();
     }
 }

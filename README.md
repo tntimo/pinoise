@@ -8,6 +8,9 @@ The volume you set is remembered, so the device starts at the same level after b
 
 Work in progress. See [docs/plan.md](docs/plan.md).
 
+- Brown noise at a fixed low volume through the Pico-Audio board.
+- The BOOTSEL button on the Pico turns the noise on and off (test only).
+
 ## Supported hardware
 
 Only this exact set is supported:
@@ -30,7 +33,7 @@ Requires the [Raspberry Pi Pico SDK](https://www.raspberrypi.com/documentation/m
 
 ## Use
 
-1. Power the device over USB.
+1. Power the device over USB. Brown noise starts at once.
 2. Set the volume with the joystick (up/down) or the potentiometer.
 3. Switch noise type and turn playback on or off with the buttons.
 
