@@ -1,6 +1,8 @@
 # Requirements
 
-## Design requirements
+## Requirements
+
+These apply to every milestone.
 
 | Area | Requirement |
 | --- | --- |
@@ -16,21 +18,27 @@
 | Enclosure | Off-the-shelf box first (no own 3D printer). If nothing suitable exists, a part printed by a friend or ordered ready-printed. Inputs and controls must stay accessible. No electrical junction boxes. Must take the loudspeakers into account. **v0:** the original cardboard box, loudspeakers inside, only the USB cable passing in; open the box to operate the controls. |
 | Buying | One complete order, shipped from within the EU (not the UK). Assume Amazon Prime, and compare totals with other shops including shipping. |
 
-## Milestone 1: noise
+### Volume persistence
 
-Noise generation, with the volume saved and restored at power-on.
+Applies when the volume can be changed at run time and is stored in software:
 
 - Save about 2 s after the last change. A power cut within that window loses the change.
 - Append each value to the next free slot and erase only when the sector is full. At boot, read the last valid entry.
 - Alternate between two sectors, so a power cut during an erase leaves a valid copy.
-- The hardware watchdog is enabled from this milestone. Its timeout must comfortably exceed the longest blocking operation, including a sector erase (about 400 ms worst case).
+- The watchdog timeout must exceed the longest blocking operation, including a sector erase (about 400 ms worst case).
+
+## Milestone 1: noise
+
+Noise generation with the BOOTSEL button as on/off. The volume is a constant, so the volume requirement is met.
 
 ## Milestone 2: audio samples
 
 Mix QOA-encoded samples (`qoa.h`, C++) from flash with the generated noise. Figures are unbenchmarked estimates.
 
-- Rain loop with a 1–2 s crossfade at the seam. About 5.5 min fits in 3 MB at 22.05 kHz mono, less with thunder clips.
+- Flash: the Pico 2 has 4 MB. All audio samples together take at most 3 MB (about 5.5 min at 22.05 kHz mono). The rest is for the firmware, the volume sectors and headroom. The 3 MB is a ceiling, not a target: shorter files are better because they leave room for more sounds.
+- Rain loop with a 1–2 s crossfade at the seam.
 - Thunder once in a while: soft, distant rumbles at random intervals.
+- Level matching: every sample has measured levels in `sounds/qoa/<loops|stingers>/<name>.loudness`. The mixer MUST use the true peak (`true_peak_dbfs`) to give all samples comparable levels before the volume control. Peak is the reference because a stinger such as thunder is loud only briefly, so its average loudness understates it. The generated noise is the reference: its level is a constant we choose, so it is not measured. Each sample gets a gain from its loudness to sit at a chosen level against the noise, then the gain is trimmed by ear on the device, through the real speakers.
 - The volume control applies to the mixed output.
 
 ### Audio buffering
@@ -49,16 +57,16 @@ Use the display and its input controls.
 
 ### Codec: QOA
 
-QOA fits more audio than ADPCM and sounds cleaner, while staying simple and light. Lengths assume about 3 MB of free flash, mono. All figures are unbenchmarked estimates.
+QOA fits more audio than ADPCM and sounds cleaner, while staying simple and light. Lengths are the most audio that fits in the 3 MB audio ceiling (of 4 MB flash), mono. All figures are unbenchmarked estimates.
 
-| Codec | Loop length | Share of one core | Trade-off |
+| Codec | Max audio in 3 MB | Share of one core | Trade-off |
 | --- | --- | --- | --- |
 | IMA ADPCM, 22.05 kHz | 4.5 min | about 1% | Trivial, some added noise |
 | **QOA, 22.05 kHz (picked)** | 5.5 min | a few % | Single small file, cleaner than ADPCM |
 | MP3, 64 kbps | 6.5 min | 15–30% | Harder to loop without a gap |
 | Opus, 48 kbps | 8 min | 20–50% | Most work to integrate, more RAM |
 
-**Storage: flash, no microSD.** A few minutes of rain loop fit in flash with no extra hardware. A microSD module over SPI (for example on GP4–GP7) could hold hours of audio, but needs extra wiring and room in the case.
+**Storage: flash, no microSD.** A few minutes of audio fit in flash with no extra hardware. A microSD module over SPI (for example on GP4–GP7) could hold hours of audio, but needs extra wiring and room in the case.
 
 ## Still to confirm
 

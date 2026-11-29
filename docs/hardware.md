@@ -4,7 +4,7 @@
 
 | Part | Details | Status |
 | --- | --- | --- |
-| Raspberry Pi Pico 2 | RP2350, soldered male headers, micro-USB. No Wi-Fi or Bluetooth. BOOTSEL button readable in software. | Owned |
+| Raspberry Pi Pico 2 | RP2350, 4 MB QSPI flash ([product page](https://www.raspberrypi.com/products/raspberry-pi-pico-2/)), soldered male headers, micro-USB. No Wi-Fi or Bluetooth. BOOTSEL button readable in software. | Owned |
 | [Waveshare Pico-Audio](https://waveshare.com/wiki/Pico-Audio), original version | PCM5101A DAC, APA2068 speaker amp, 3.5 mm jack, 4-wire speaker header, speaker volume trimmer. Female header for the Pico, male header for stacking. Connectors are on the male-pin side. | Owned |
 | Loudspeakers | Two, included with the audio board, stereo connector, 8 Ω, 5 W. See dimensions below. | Owned |
 | Potentiometer | Mono, 3 pins, value unknown | Owned |

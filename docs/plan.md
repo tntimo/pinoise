@@ -12,13 +12,21 @@ A hardware test in `pinoise.cpp`, to check the audio chain:
 - The hardware watchdog is on, fed unconditionally. Test only: it must check that audio is alive in the real firmware.
 - USB stdio is on, so `picotool load -f` reflashes without holding BOOTSEL.
 
-Not done: changing the volume at run time, saved volume, gray noise, display, input controls.
+Milestone 1 is done. The volume is a constant, so the [volume requirement](requirements.md#requirements) is met. Not done: gray noise, run-time volume, display, input controls.
 
 | Milestone | Scope |
 | --- | --- |
-| 1 | Noise generation, volume saved and restored, watchdog |
+| 1 (done) | Brown noise, on/off button, constant volume, watchdog |
 | 2 | QOA audio samples (rain, thunder) mixed with the noise |
 | 3 | Display and input controls |
+
+## Sounds
+
+[sounds/](../sounds/README.md) holds the originals and the script that converts them to QOA. The script works: the rain recording becomes a 66 s looping QOA file of 580 KB.
+
+## Later
+
+- Equalizer: the brown noise is not adjustable. Add an EQ-like setting to shape its spectrum, as myNoise does.
 
 ## Documents
 
