@@ -26,12 +26,12 @@ The screw holes are not flush: the flange sits partway down the side.
 
 ### Volume reference
 
-Volume levels in `pinoise.cpp` are tuned against this setup:
+Volume levels in `tuning.h` are tuned against this setup:
 
 - Pico-Audio trimmer at its factory midpoint, as it came out of the box.
 - The board's own speaker.
 
-With it, -12 dB is low but audible. `VOLUME_MIN_DB` is 6 dB lower, -18, a starting guess to tune by ear. Nothing here was measured. Moving the trimmer or changing the speaker shifts the range: retune `VOLUME_MIN_DB`.
+With it, -12 dB is low but audible. `VOLUME_MIN_DB` in `tuning.h` is set 6 dB lower, a starting guess to tune by ear. Nothing here was measured. Moving the trimmer or changing the speaker shifts the range: retune `VOLUME_MIN_DB`.
 
 ## Pins and breadboard wiring
 

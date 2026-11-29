@@ -35,7 +35,32 @@ pico_sdk_init()
 
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(pinoise pinoise.cpp)
+add_executable(pinoise
+        pinoise.cpp
+        bootsel.cpp
+        noise.cpp
+        sounds.cpp
+        qoa_impl.c
+)
+
+# add_sample(PREFIX file.qoa): embeds a sample from sounds/qoa/. Defines
+# PREFIX_QOA (its path) and PREFIX_PEAK_DBFS (true_peak_dbfs from its .loudness
+# file, which a sample must have).
+function(add_sample prefix qoa)
+    string(REGEX REPLACE "\\.qoa$" ".loudness" loudness ${qoa})
+    file(STRINGS ${loudness} line REGEX "^true_peak_dbfs=")
+    string(REPLACE "true_peak_dbfs=" "" peak "${line}")
+    if(NOT peak)
+        message(FATAL_ERROR "No true_peak_dbfs in ${loudness}")
+    endif()
+    target_compile_definitions(pinoise PRIVATE ${prefix}_QOA="${qoa}" ${prefix}_PEAK_DBFS=${peak}f)
+    set_property(SOURCE sounds.cpp APPEND PROPERTY OBJECT_DEPENDS ${qoa})
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${loudness})
+endfunction()
+
+set(SOUNDS ${CMAKE_CURRENT_LIST_DIR}/sounds/qoa)
+add_sample(RAIN ${SOUNDS}/loops/483114__karinalarasart__by-the-window-rain.qoa)
+add_sample(THUNDER ${SOUNDS}/stingers/744723__emulius__thunder-08.qoa)
 
 pico_set_program_name(pinoise "pinoise")
 pico_set_program_version(pinoise "0.1")
@@ -54,12 +79,14 @@ target_link_libraries(pinoise
 # Add the standard include files to the build
 target_include_directories(pinoise PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}
+        ${CMAKE_CURRENT_LIST_DIR}/third_party/qoa
 )
 
 # Add any user requested libraries
 target_link_libraries(pinoise 
         hardware_pio
         hardware_clocks
+        hardware_dma
         hardware_watchdog
         )
 

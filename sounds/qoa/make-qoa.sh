@@ -7,7 +7,7 @@
 # Usage: sounds/qoa/make-qoa.sh
 #
 # Steps per file (the loop seam only for loops, not stingers):
-#   1. Mono, 22.05 kHz, 16-bit WAV.
+#   1. Mono, RATE, 16-bit WAV.
 #   2. Loop seam: the first FADE seconds are crossfaded into the end, so the
 #      last sample flows into the first one when playback wraps around.
 #   3. QOA encode.
