@@ -20,8 +20,6 @@ Only this exact set is supported:
 - Waveshare Pico-Audio (original version) with its two 8 Ω, 5 W loudspeakers
 - Waveshare Pico-LCD-1.3 (optional): screen, joystick and buttons
 
-Without the screen, a mono potentiometer and a push button are used instead.
-
 Wiring: [docs/hardware.md](docs/hardware.md).
 
 ## Build
