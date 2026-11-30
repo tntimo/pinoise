@@ -32,7 +32,7 @@ Why these steps: [docs/sample-quality.md](../docs/sample-quality.md) and the req
 | `gain_applied_db` | Gain applied before encoding. | Reference |
 | `integrated_lufs`, `max_short_term_lufs`, `max_momentary_lufs`, `loudness_range_lu`, `true_peak_dbfs` | EBU R128 measurements of the sound as played. | Reference |
 
-CMake passes the used fields to the firmware as compile definitions (`add_sample` in `CMakeLists.txt`). The files are generated: do not edit them.
+CMake reads the used fields into a table of samples in the firmware (`add_sound` in `CMakeLists.txt`). A sample is a loop or a stinger by its folder under `qoa/`. To add a sound, add an `add_sound` line. The files are generated: do not edit them.
 
 ## Running it
 

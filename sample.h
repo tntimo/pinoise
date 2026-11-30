@@ -6,18 +6,16 @@
 // restarts at the first frame: the file has its seam crossfaded already.
 class Sample {
 public:
-    // gain levels the sample against the other sources (see pinoise.cpp).
     // preemphasis is the filter the file was encoded with (make-qoa.sh); playing
     // undoes it, which also lowers the codec noise in the highs.
     Sample(
         const uint8_t* begin,
         const uint8_t* end,
-        int32_t gain,
         bool loop,
         uint32_t output_rate,
         float preemphasis
     )
-        : data_(begin), size_(end - begin), loop_(loop), gain_(gain),
+        : data_(begin), size_(end - begin), loop_(loop),
           deemphasis_((int32_t)(preemphasis * GAIN_ONE)) {
         header_size_ = qoa_decode_header(data_, size_, &desc_);
         // Not valid, not mono or not at the output rate: stays silent.
@@ -35,7 +33,7 @@ public:
         active_ = size_ != 0;
     }
 
-    // Next output frame, already scaled to the matched level.
+    // Next output frame, at the level of the file.
     int32_t next() {
         if (!active_) return 0;
         // One-pole filter y[n] = x[n] + a * y[n-1], the inverse of the pre-emphasis.
@@ -43,7 +41,7 @@ public:
         if (y > 32767) y = 32767;
         if (y < -32768) y = -32768;
         prev_ = y;
-        return scale(y, gain_);
+        return y;
     }
 
 private:
@@ -72,7 +70,6 @@ private:
     const uint8_t* data_;
     uint32_t size_;
     bool loop_;
-    int32_t gain_;
     int32_t deemphasis_; // the filter coefficient, on the gain scale (GAIN_ONE is 1)
     qoa_desc desc_;
     uint32_t header_size_ = 0;
