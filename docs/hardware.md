@@ -9,7 +9,7 @@
 | Loudspeakers | Two, included with the audio board, stereo connector, 8 Ω, 5 W. See dimensions below. | Owned |
 | Potentiometer | Mono, 3 pins, value unknown | Owned |
 | Basic components | Jumper wires, resistors, capacitors, push buttons, breadboard | Owned |
-| [Waveshare Pico-LCD-1.3](https://www.waveshare.com/wiki/Pico-LCD-1.3) | 240x240 colour screen, joystick and 4 buttons, female header. [Amazon.it](https://www.amazon.it/dp/B093H7M6L3), €15.99, Prime. | Ordered, expected week of 30 November 2026 |
+| [Waveshare Pico-LCD-1.3](https://www.waveshare.com/wiki/Pico-LCD-1.3) | 240x240 colour screen, joystick and 4 buttons, female header. | Ordered, expected week of 30 November 2026 |
 
 ### Loudspeaker dimensions
 
@@ -81,4 +81,3 @@ GPIOs match the [Waveshare Pico-LCD-1.3 wiki](https://www.waveshare.com/wiki/Pic
 - [Speaker set 100 x 45 x 21 mm](https://www.anodas.lt/en/speaker-5w-8w-100x45x21mm-2pcs-waveshare-14595) and [hole spacing 92 x 36 mm](https://www.pishop.ca/product/waveshare-8-5w-speaker/): Waveshare 14595 listings
 - [Waveshare Pico-Audio package listing](https://www.waveshare.com/pico-audio.htm): speaker rating, 8 Ω, 5 W (lists quantity 1)
 - [Anodas listing](https://www.anodas.lt/en/audio-expansion-2x-speaker-5w-for-raspberry-pi-pico-waveshare-20167): two speakers
-- Owned parts, potentiometer type, price and delivery date: reported by the owner, not checked online

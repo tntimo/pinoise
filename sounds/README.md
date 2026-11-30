@@ -20,7 +20,7 @@
 
 At the end all the sounds and the brown noise are measured together to get their `match_db`.
 
-Why these steps: [docs/sample-quality.md](../docs/sample-quality.md) and the requirements in [docs/requirements.md](../docs/requirements.md#milestone-2-audio-samples).
+Why these steps: [docs/theory.md](../docs/theory.md) and the requirements in [docs/requirements.md](../docs/requirements.md#milestone-2-audio-samples).
 
 ## The .info files
 

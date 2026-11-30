@@ -8,8 +8,7 @@ Milestone 2 is built and heard on the device (levels still being tuned by ear):
 
 - Brown noise, a rain loop and random thunder are mixed and sent to the Pico-Audio board over I2S (PIO, pins in [hardware.md](hardware.md#pins-and-breadboard-wiring)). The output rate is the samples' rate, 22.05 kHz, so nothing is resampled.
 - The samples are QOA files embedded in flash and decoded one frame at a time. Their rate, pre-emphasis and level come from the `.info` files (CMake reads them), see [requirements.md](requirements.md#milestone-2-audio-samples).
-- Sample prep normalizes in float to -3 dBFS before encoding. The sources (both samples and the noise) are leveled by ISO 532-1 perceived loudness, not peak. Rationale and sources: [sample-quality.md](sample-quality.md).
-- Not tried yet: pre-emphasis (`PREEMPHASIS=0.5 sounds/qoa/make-qoa.sh`, off by default) and QOA at a higher rate (`RATE=32000`). Judge them by ear on the device.
+- Sample prep normalizes in float to -3 dBFS before encoding. The sources (both samples and the noise) are leveled by ISO 532-1 perceived loudness, not peak. Background: [theory.md](theory.md).
 - DMA plays a ring buffer, so decoding and the BOOTSEL read do not interrupt the audio.
 - Volume is a set of levels plus mute, evenly spaced in dB. The level is a constant in the code. Range tuned against the [volume reference](hardware.md#volume-reference).
 - The BOOTSEL button cycles test modes: the full mix, the samples alone (noise off, to compare their levels), then silence. Playback starts on power-up, in the full mix.
@@ -34,9 +33,9 @@ Milestone 1 is done. The volume is a constant, so the [volume requirement](requi
 
 - Equalizer: the brown noise is not adjustable. Add an EQ-like setting to shape its spectrum, as myNoise does.
 - Speaker response in the loudness match: `sounds/processing/loudness.py` assumes a full-range speaker and an assumed playback level, and the first balance it gave was wrong on the board's small speaker. Measure the speaker (a sweep recorded with a phone) and model it.
-- If a recording sounds hissy after QOA: 8-bit µ-law instead of QOA (about 10 dB cleaner in the highs on the first rain, 2.5x the flash; from a simulation, not tried on the device). Details in [sample-quality.md](sample-quality.md).
 
 ## Documents
 
 - [requirements.md](requirements.md): what the device must do, milestones, decisions, open questions.
 - [hardware.md](hardware.md): parts, pins and breadboard wiring.
+- [theory.md](theory.md): audio theory behind the rate, codec, loudness and looping choices, with a nomenclature.
