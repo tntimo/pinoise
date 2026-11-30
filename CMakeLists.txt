@@ -43,23 +43,44 @@ add_executable(pinoise
         qoa_impl.c
 )
 
-# add_sample(PREFIX file.qoa): embeds a sample from sounds/qoa/. Defines
-# PREFIX_QOA (its path) and PREFIX_PEAK_DBFS (true_peak_dbfs from its .loudness
-# file, which a sample must have).
-function(add_sample prefix qoa)
-    string(REGEX REPLACE "\\.qoa$" ".loudness" loudness ${qoa})
-    file(STRINGS ${loudness} line REGEX "^true_peak_dbfs=")
-    string(REPLACE "true_peak_dbfs=" "" peak "${line}")
-    if(NOT peak)
-        message(FATAL_ERROR "No true_peak_dbfs in ${loudness}")
+# info_field(VAR file key): VAR gets the value of key= in a sample's .info file,
+# which a sample must have.
+function(info_field var info key)
+    file(STRINGS ${info} line REGEX "^${key}=")
+    string(REPLACE "${key}=" "" value "${line}")
+    if(value STREQUAL "")
+        message(FATAL_ERROR "No ${key} in ${info}")
     endif()
-    target_compile_definitions(pinoise PRIVATE ${prefix}_QOA="${qoa}" ${prefix}_PEAK_DBFS=${peak}f)
-    set_property(SOURCE sounds.cpp APPEND PROPERTY OBJECT_DEPENDS ${qoa})
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${loudness})
+    set(${var} ${value} PARENT_SCOPE)
 endfunction()
 
+# add_sample(PREFIX file.qoa): embeds a sample from sounds/qoa/. Defines
+# PREFIX_QOA (its path) and, from its .info file, PREFIX_RATE_HZ,
+# PREFIX_PREEMPHASIS and PREFIX_MATCH_DB (the gain that levels it to the rest).
+function(add_sample prefix qoa)
+    string(REGEX REPLACE "\\.qoa$" ".info" info ${qoa})
+    info_field(rate ${info} rate_hz)
+    info_field(preemphasis ${info} preemphasis)
+    info_field(match ${info} match_db)
+    target_compile_definitions(
+        pinoise PRIVATE
+        ${prefix}_QOA="${qoa}"
+        ${prefix}_RATE_HZ=${rate}
+        ${prefix}_PREEMPHASIS=${preemphasis}
+        ${prefix}_MATCH_DB=${match}
+    )
+    set_property(SOURCE sounds.cpp APPEND PROPERTY OBJECT_DEPENDS ${qoa})
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${info})
+endfunction()
+
+# NOISE_MATCH_DB: the same gain for the generated brown noise, from
+# sounds/noise.info.
+info_field(noise_match ${CMAKE_CURRENT_LIST_DIR}/sounds/noise.info match_db)
+target_compile_definitions(pinoise PRIVATE NOISE_MATCH_DB=${noise_match})
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/sounds/noise.info)
+
 set(SOUNDS ${CMAKE_CURRENT_LIST_DIR}/sounds/qoa)
-add_sample(RAIN ${SOUNDS}/loops/483114__karinalarasart__by-the-window-rain.qoa)
+add_sample(RAIN ${SOUNDS}/loops/553390__legnalegna55__rain-sound-effect-gentle-rain-on-window.qoa)
 add_sample(THUNDER ${SOUNDS}/stingers/744723__emulius__thunder-08.qoa)
 
 pico_set_program_name(pinoise "pinoise")

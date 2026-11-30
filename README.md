@@ -8,8 +8,8 @@ The volume you set is remembered, so the device starts at the same level after b
 
 Work in progress. See [docs/plan.md](docs/plan.md).
 
-- Brown noise mixed with a rain loop and random thunder at a fixed low volume through the Pico-Audio board (not yet heard on the device).
-- The BOOTSEL button on the Pico turns the noise on and off (test only).
+- Brown noise mixed with a rain loop and random thunder at a fixed low volume through the Pico-Audio board.
+- The BOOTSEL button on the Pico cycles the full mix, the samples alone and silence (test only).
 
 ## Supported hardware
 

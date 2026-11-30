@@ -16,13 +16,18 @@
 static constexpr uint PIN_DIN = 26;
 static constexpr uint PIN_BCK = 27; // LRCK is BCK + 1 (GP28)
 
-// Output rate: exactly twice the rate of the QOA samples (RATE in
-// sounds/qoa/make-qoa.sh; Sample stays silent on a mismatch), so each sample
-// needs one interpolated frame between neighbours and no other resampling. The PCM5101A has no rate setting: it
-// measures LRCK and BCK. 44.1 kHz with 32 BCK per LRCK (1.4112 MHz) is a
-// standard rate, not checked against the datasheet's PLL table (Table 11,
-// SLAS859C). The rate is produced in main() by the PIO clock divider.
-static constexpr uint SAMPLE_RATE = 44100;
+// Output rate: the rate of the QOA samples (RATE in sounds/qoa/make-qoa.sh,
+// passed on by CMake), so they play with no resampling. The PCM5101A has no
+// rate setting: it measures LRCK and BCK, which main() produces with the PIO
+// clock divider (32 BCK per LRCK). The rates it accepts are not checked against
+// the datasheet (SLAS859C).
+static_assert(RAIN_RATE_HZ == THUNDER_RATE_HZ, "samples must share one rate");
+static constexpr uint SAMPLE_RATE = RAIN_RATE_HZ;
+
+// Base gain of each source, in dB: the match_db that makes the sources equally
+// loud (sounds/processing/loudness.py). Never an amplification, so the encoded
+// peak (see PEAK_DBFS in make-qoa.sh) stays under full scale.
+static_assert(RAIN_MATCH_DB <= 0 && THUNDER_MATCH_DB <= 0 && NOISE_MATCH_DB <= 0, "a match_db amplifies");
 
 // 100 ms: the usual rule of thumb for a press to feel instant, and much longer
 // than a contact bounce (a few ms), so one press is almost never read twice.
@@ -32,12 +37,12 @@ static constexpr uint BUTTON_POLL_SAMPLES = SAMPLE_RATE / 10;
 // 400 ms worst case, see docs/requirements.md), short enough to recover fast.
 static constexpr uint WATCHDOG_TIMEOUT_MS = 1000;
 
-// Fed every 1024 samples (about 23 ms), far inside the watchdog timeout.
+// Fed every 1024 samples (46 ms at 22.05 kHz), far inside the watchdog timeout.
 static constexpr uint WATCHDOG_FEED_MASK = 0x3FF;
 
 // Frames queued for the PIO: DMA reads this ring with no CPU help. 2048 frames
-// (46 ms) cover decoding one QOA frame (estimated about 1 ms, unmeasured) and the
-// BOOTSEL read. A power of two, for the DMA ring wrap.
+// (93 ms at 22.05 kHz) cover decoding one QOA frame (estimated about 1 ms,
+// unmeasured) and the BOOTSEL read. A power of two, for the DMA ring wrap.
 static constexpr uint RING_FRAMES_LOG2 = 11;
 static constexpr uint RING_FRAMES = 1u << RING_FRAMES_LOG2;
 alignas(RING_FRAMES * 4) static uint32_t ring[RING_FRAMES];
@@ -67,40 +72,49 @@ int main() {
     static Sample rain(
         rain_qoa,
         rain_qoa_end,
-        scale(db_gain(-RAIN_PEAK_DBFS), volume_gain(RAIN_LEVEL)),
+        scale(db_gain(RAIN_MATCH_DB), volume_gain(RAIN_LEVEL)),
         true,
-        SAMPLE_RATE
+        SAMPLE_RATE,
+        RAIN_PREEMPHASIS
     );
     static Sample thunder(
         thunder_qoa,
         thunder_qoa_end,
-        scale(db_gain(-THUNDER_PEAK_DBFS), volume_gain(THUNDER_LEVEL)),
+        scale(db_gain(THUNDER_MATCH_DB), volume_gain(THUNDER_LEVEL)),
         false,
-        SAMPLE_RATE
+        SAMPLE_RATE,
+        THUNDER_PREEMPHASIS
     );
     rain.start();
     uint32_t thunder_wait = thunder_gap_frames();
 
-    const int32_t noise_gain = scale(db_gain(NOISE_BASE_DB), volume_gain(NOISE_LEVEL));
+    const int32_t noise_gain = scale(db_gain(NOISE_MATCH_DB), volume_gain(NOISE_LEVEL));
     const int32_t gain = volume_gain(VOLUME_LEVEL);
     uint32_t count = 0;
     uint32_t write = 0;
-    bool playing = true;
     bool was_pressed = false;
 
-    // Mixes one frame into the ring. A BOOTSEL press toggles playback; paused,
-    // the frames are silent and the samples stand still.
+    // Test modes, one per BOOTSEL press, in a cycle: the full mix, the samples
+    // alone (to compare their levels without the noise), then silence.
+    enum class Mode { MIX, SAMPLES, OFF };
+    Mode mode = Mode::MIX;
+
+    // Mixes one frame into the ring. In OFF mode the frames are silent and the
+    // samples stand still.
     auto mix = [&]() {
         if (count % BUTTON_POLL_SAMPLES == 0) {
             bool pressed = bootsel_pressed();
-            if (pressed && !was_pressed) playing = !playing;
+            if (pressed && !was_pressed) {
+                mode = mode == Mode::MIX ? Mode::SAMPLES : mode == Mode::SAMPLES ? Mode::OFF : Mode::MIX;
+            }
             was_pressed = pressed;
         }
         int32_t out = 0;
-        if (playing) {
+        if (mode != Mode::OFF) {
             if (!thunder.active() && thunder_wait-- == 0) thunder.start();
             bool was_active = thunder.active();
-            int32_t m = scale(brown(), noise_gain) + rain.next() + thunder.next();
+            int32_t noise = mode == Mode::MIX ? scale(brown(), noise_gain) : 0;
+            int32_t m = noise + rain.next() + thunder.next();
             if (was_active && !thunder.active()) thunder_wait = thunder_gap_frames();
             out = scale(soft_limit(m), gain);
         }

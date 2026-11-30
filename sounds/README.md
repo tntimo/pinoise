@@ -1,10 +1,41 @@
 # Sounds
 
-- `original/`: source recordings in `loops/` and `stingers/`, and the one table of their licenses.
-- `qoa/`: the conversion script [make-qoa.sh](qoa/make-qoa.sh) and the files it writes, in `loops/` and `stingers/` like `original/`. Each output keeps the name of its original, which links it to its license row. Each sound gets two files:
+- `original/`: the collection of source recordings, in `loops/` and `stingers/`, and the one table of their licenses. Never deleted: only a few are used by the firmware.
+- `qoa/`: the conversion script [make-qoa.sh](qoa/make-qoa.sh) and the files it writes, in `loops/` and `stingers/` like `original/`. Each output keeps the name of its original, which links it to its license row. The firmware uses the ones named in `CMakeLists.txt`. Each sound gets two files:
   - `<name>.qoa`: the firmware audio.
-  - `<name>.loudness`: its measured level (ffmpeg EBU R128: integrated LUFS, loudness range, true peak). Sounds differ a lot in level, so the mixer needs this to match them. A sound is not used without it.
+  - `<name>.info`: what the firmware build needs, see below. A sound is not used without it.
+- `processing/`: [loudness.py](processing/loudness.py), the ISO 532-1 loudness model that computes `match_db`, and the code that renders the firmware's brown noise for it.
+- `noise.info`: `rate_hz` and `match_db` of the generated brown noise, which has no sample file.
 
-The script needs ffmpeg and gcc. It builds the encoder from [third_party/qoa/](../third_party/qoa/README.md). With MSYS2: `pacman -S mingw-w64-ucrt-x86_64-ffmpeg mingw-w64-ucrt-x86_64-gcc`.
+## Pipeline
 
-Run `sounds/qoa/make-qoa.sh` to convert everything.
+`sounds/qoa/make-qoa.sh` converts every original (WAV, FLAC or MP3). Everything runs in float, so there is one rounding to 16 bits, with dither. Per sound:
+
+1. Mono, at `RATE`, with the soxr resampler.
+2. Loops only: cut to 60 s at most, then the first 2 s are crossfaded into the end, so the last sample flows into the first when playback wraps around.
+3. Gain so the true peak is -3 dBFS. The sources are quiet, so this is done before encoding, not in the firmware.
+4. Optional pre-emphasis (`PREEMPHASIS`), then the 16-bit rounding.
+5. QOA encode.
+6. Measure, and write `<name>.info`.
+
+At the end all the sounds and the brown noise are measured together to get their `match_db`.
+
+Why these steps: [docs/sample-quality.md](../docs/sample-quality.md) and the requirements in [docs/requirements.md](../docs/requirements.md#milestone-2-audio-samples).
+
+## The .info files
+
+| Field | Meaning | Used by |
+| --- | --- | --- |
+| `rate_hz` | Sample rate. The firmware plays at this rate. | CMake |
+| `preemphasis` | Pre-emphasis the file was encoded with; the firmware undoes it. 0 is off. | CMake |
+| `match_db` | Base gain, at most 0 dB, that makes the sound as loud to the ear as the others (ISO 532-1). | CMake |
+| `gain_applied_db` | Gain applied before encoding. | Reference |
+| `integrated_lufs`, `max_short_term_lufs`, `max_momentary_lufs`, `loudness_range_lu`, `true_peak_dbfs` | EBU R128 measurements of the sound as played. | Reference |
+
+CMake passes the used fields to the firmware as compile definitions (`add_sample` in `CMakeLists.txt`). The files are generated: do not edit them.
+
+## Running it
+
+The script needs ffmpeg (with libsoxr), gcc, g++ and python3 with venv. It builds the encoder from [third_party/qoa/](../third_party/qoa/README.md) and installs the loudness model into `build/venv`. With MSYS2: `pacman -S mingw-w64-ucrt-x86_64-ffmpeg mingw-w64-ucrt-x86_64-gcc python`.
+
+Run `sounds/qoa/make-qoa.sh` to convert everything. Options (environment variables): `RATE` (default 22050, the rate the firmware plays at) and `PREEMPHASIS` (default 0, off).

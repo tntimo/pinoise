@@ -1,0 +1,5 @@
+mosqito==1.2.1
+numpy==2.5.5
+scipy==1.18.1
+# mosqito imports it at start-up without listing it as a dependency.
+matplotlib==3.11.2
