@@ -6,7 +6,7 @@ Each milestone is specified in [requirements.md](requirements.md).
 
 Milestone 2 is built and heard on the device (levels still being tuned by ear):
 
-- Brown noise, a rain loop and random thunder are mixed and sent to the Pico-Audio board over I2S (PIO, pins in [hardware.md](hardware.md#pins-and-breadboard-wiring)). The output rate is the samples' rate, 22.05 kHz, so nothing is resampled.
+- Brown noise, a rain loop and random thunder are mixed and sent to the Pico-Audio board over I2S (PIO, pins in [hardware.md](hardware.md#pins-and-breadboard-wiring)). The output rate is the samples' rate, 22.05 kHz, so nothing is resampled. The I2S slots are 32 bits to keep the bit clock inside the DAC's range (see [i2s.pio](../i2s.pio)).
 - The samples are QOA files embedded in flash and decoded one frame at a time. Their rate, pre-emphasis and level come from the `.info` files (CMake reads them), see [requirements.md](requirements.md#milestone-2-audio-samples).
 - Sample prep normalizes in float to -3 dBFS before encoding. The sources (both samples and the noise) are leveled by ISO 532-1 perceived loudness, not peak. Background: [theory.md](theory.md).
 - DMA plays a ring buffer, so decoding and the BOOTSEL read do not interrupt the audio.

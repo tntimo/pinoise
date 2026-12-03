@@ -1,19 +1,38 @@
-; I2S output, 16-bit stereo. OUT pin = DIN, side-set base = BCK, base+1 = LRCK.
+; I2S output, 16-bit stereo in 32-bit slots. OUT pin = DIN, side-set base = BCK,
+; base+1 = LRCK. Each channel is its sample followed by zeros.
 
 .program i2s
 .side_set 2
 
-bitloop1:
+.define public SAMPLE_BITS 16
+; 64 BCK per frame: at 22.05 kHz, BCK is 1.4112 MHz. The PCM5101A PLL needs at
+; least 1.024 MHz (datasheet SLAS859C, table 11).
+.define public SLOT_BITS 32
+; A loop runs x + 1 times and one more bit follows it.
+.define DATA_COUNT SAMPLE_BITS - 2
+.define PAD_COUNT SLOT_BITS - SAMPLE_BITS - 2
+
+data1:
     out pins, 1       side 0b10
-    jmp x-- bitloop1  side 0b11
-    out pins, 1       side 0b00
-    set x, 14         side 0b01 ; 15 loop passes + 1 bit = 16 bits per channel
-bitloop0:
-    out pins, 1       side 0b00
-    jmp x-- bitloop0  side 0b01
+    jmp x-- data1     side 0b11
     out pins, 1       side 0b10
+    set x, PAD_COUNT  side 0b11
+pad1:
+    mov pins, null    side 0b10
+    jmp x-- pad1      side 0b11
+    mov pins, null    side 0b00 ; LRCK changes one bit before the next sample
+    set x, DATA_COUNT side 0b01
+data0:
+    out pins, 1       side 0b00
+    jmp x-- data0     side 0b01
+    out pins, 1       side 0b00
+    set x, PAD_COUNT  side 0b01
+pad0:
+    mov pins, null    side 0b00
+    jmp x-- pad0      side 0b01
+    mov pins, null    side 0b10
 public entry_point:
-    set x, 14         side 0b11 ; same count for the first channel
+    set x, DATA_COUNT side 0b11
 
 % c-sdk {
 static inline void i2s_program_init(
@@ -33,7 +52,8 @@ static inline void i2s_program_init(
     pio_sm_config c = i2s_program_get_default_config(offset);
     sm_config_set_out_pins(&c, din_pin, 1);
     sm_config_set_sideset_pins(&c, bck_pin);
-    sm_config_set_out_shift(&c, false, true, 32);
+    // A FIFO word is one stereo frame.
+    sm_config_set_out_shift(&c, false, true, 2 * i2s_SAMPLE_BITS);
     sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_TX);
     sm_config_set_clkdiv(&c, clkdiv);
     pio_sm_init(pio, sm, offset + i2s_offset_entry_point, &c);

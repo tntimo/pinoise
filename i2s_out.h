@@ -14,9 +14,8 @@ class I2sOut {
 public:
     // Sets up the PIO: data on din_pin, bit clock on bck_pin, word clock on
     // bck_pin + 1, at rate frames per second. The PCM5101A has no rate setting:
-    // it measures LRCK and BCK, which the PIO clock divider produces (32 BCK per
-    // LRCK). The rates it accepts are not checked against the datasheet
-    // (SLAS859C). Silent until start().
+    // it measures LRCK and BCK, which the PIO clock divider produces (see
+    // i2s.pio for the BCK limit). Silent until start().
     I2sOut(
         uint din_pin,
         uint bck_pin,

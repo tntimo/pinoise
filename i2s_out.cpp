@@ -12,8 +12,8 @@ I2sOut::I2sOut(
     PIO pio = pio0;
     uint sm = 0;
     uint offset = pio_add_program(pio, &i2s_program);
-    // 2 PIO cycles per bit, 32 bits per frame (16 per channel, 2 channels).
-    float clkdiv = (float)clock_get_hz(clk_sys) / (rate * 32 * 2);
+    // 2 channels per frame, 2 PIO cycles per bit.
+    float clkdiv = (float)clock_get_hz(clk_sys) / (rate * i2s_SLOT_BITS * 2 * 2);
     i2s_program_init(pio, sm, offset, din_pin, bck_pin, clkdiv);
 
     dma_channel_ = dma_claim_unused_channel(true);
