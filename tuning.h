@@ -6,6 +6,7 @@
 //   level     0   1    8   16     24    32    40    48    56  64
 //   dB   silent -18  -16 -13.7  -11.4  -9.1  -6.9  -4.6  -2.3   0
 #pragma once
+#include "channels.h"
 
 // Number of volume levels above silent; the dB scale is in gain.h.
 static constexpr int VOLUME_MAX = 64;
@@ -18,17 +19,30 @@ static constexpr int VOLUME_LEVEL = 50;
 // "Volume reference" in docs/hardware.md.
 static constexpr float VOLUME_MIN_DB = -18.0f;
 
-// Level of each source before the mix: a manual gain on top of its base gain
+// The channels of the mix: one line each, as many as wanted. The names are the
+// generators in channels.h and the samples in CMakeLists.txt (add_sound).
+//
+// level: default volume of the channel, a manual gain on top of its base gain
 // (the measured match_db, see "Level matching" in docs/requirements.md). Lower
-// levels only turn a source down. Range: 0 to VOLUME_MAX.
-static constexpr int NOISE_LEVEL = 40;
-static constexpr int SAMPLE_LEVEL = VOLUME_MAX;
+// levels only turn a channel down. Range: 0 to VOLUME_MAX.
+static constexpr FunctionChannel FUNCTIONS[] = {
+    // generator, level
+    {BROWN_NOISE, 40},
+};
 
-// A stinger starts at a random time between these after the previous play ended
-// (or after power-up). Loops are steady, stingers rare. Range: 0 to 65535
-// seconds (16-bit random scaling in mixer.h), MIN at most MAX.
-static constexpr unsigned STINGER_GAP_MIN_S = 30;
-static constexpr unsigned STINGER_GAP_MAX_S = 90;
+// Loops play all the time.
+static constexpr LoopChannel LOOPS[] = {
+    // sample, level
+    {RAIN, 60},
+};
+
+// A stinger plays once, at a random time between its min and max gap after the
+// previous play ended (or after power-up). Gap range: 0 to 65535 seconds (16-bit
+// random scaling in mixer.h), min at most max.
+static constexpr StingerChannel STINGERS[] = {
+    // sample, level, min gap s, max gap s
+    {THUNDER, 56, 30, 90},
+};
 
 // Knee of the soft limiter on the mix (see soft_limit() in mixer.cpp), in sample
 // units. Range: 20785 (lower overflows soft_limit()) to 32767 (full scale, no

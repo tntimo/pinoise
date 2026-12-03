@@ -4,6 +4,7 @@
 #pragma once
 #include <atomic>
 #include <stdint.h>
+#include "channels.h"
 #include "gain.h"
 #include "noise.h"
 #include "sample.h"
@@ -59,45 +60,58 @@ private:
     std::atomic<int32_t> gain_{0};
 };
 
-// Brown noise, one sample per frame.
-class NoiseSource : public Source {
+// A generator function, one sample per frame.
+class GeneratorSource : public Source {
 public:
-    using Source::Source;
+    explicit GeneratorSource(const FunctionChannel& c)
+        : Source(c.generator.name, c.generator.match_db, c.level), next_(c.generator.next) {}
+
     void add_to(int32_t* out, uint32_t n, int32_t gain) override {
-        for (uint32_t i = 0; i < n; ++i) out[i] += scale(brown(), gain);
+        for (uint32_t i = 0; i < n; ++i) out[i] += scale(next_(), gain);
     }
     bool generated() const override { return true; }
+
+private:
+    int16_t (*next_)();
 };
 
 // A sample: a loop plays all the time and restarts at its end; a stinger plays
 // once, then again after a random gap.
 class SampleSource : public Source {
 public:
-    // A stinger's gap is random from gap_min_s to gap_max_s seconds.
+    // rate is the output rate, which is the sample's.
     SampleSource(
-        const char* name,
-        float match_db,
-        int default_level,
-        const uint8_t* begin,
-        const uint8_t* end,
-        uint32_t rate,
-        float preemphasis,
-        bool loop,
-        uint32_t gap_min_s,
-        uint32_t gap_max_s
+        const LoopChannel& c,
+        uint32_t rate
     )
-        : Source(name, match_db, default_level),
-          sample_(begin, end, loop, rate, preemphasis),
-          loop_(loop), rate_(rate), gap_min_s_(gap_min_s), gap_max_s_(gap_max_s),
-          wait_(loop ? 0 : gap_frames()) {
-        if (loop) sample_.start();
-    }
+        : SampleSource(c.loop.file, c.level, rate, true, 0, 0) {}
+
+    SampleSource(
+        const StingerChannel& c,
+        uint32_t rate
+    )
+        : SampleSource(c.stinger.file, c.level, rate, false, c.gap_min_s, c.gap_max_s) {}
 
     void add_to(int32_t* out, uint32_t n, int32_t gain) override {
         for (uint32_t i = 0; i < n; ++i) out[i] += scale(frame(), gain);
     }
 
 private:
+    SampleSource(
+        const SoundFile& file,
+        int default_level,
+        uint32_t rate,
+        bool loop,
+        uint32_t gap_min_s,
+        uint32_t gap_max_s
+    )
+        : Source(file.name, file.match_db, default_level),
+          sample_(file.begin, file.end, loop, rate, file.preemphasis),
+          loop_(loop), rate_(rate), gap_min_s_(gap_min_s), gap_max_s_(gap_max_s),
+          wait_(loop ? 0 : gap_frames()) {
+        if (loop) sample_.start();
+    }
+
     int32_t frame() {
         if (loop_) return sample_.next();
         if (!sample_.active() && wait_-- == 0) sample_.start();

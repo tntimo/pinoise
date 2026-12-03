@@ -32,7 +32,12 @@ Why these steps: [docs/theory.md](../docs/theory.md) and the requirements in [do
 | `gain_applied_db` | Gain applied before encoding. | Reference |
 | `integrated_lufs`, `max_short_term_lufs`, `max_momentary_lufs`, `loudness_range_lu`, `true_peak_dbfs` | EBU R128 measurements of the sound as played. | Reference |
 
-CMake reads the used fields into a table of samples in the firmware (`add_sound` in `CMakeLists.txt`). A sample is a loop or a stinger by its folder under `qoa/`. To add a sound, add an `add_sound` line. The files are generated: do not edit them.
+CMake reads the used fields into one constant per sample in the firmware (`add_sound` in `CMakeLists.txt`). A sample is a loop or a stinger by its folder under `qoa/`. The `.info` files are generated: do not edit them.
+
+To add a sound:
+
+1. Add an `add_sound(NAME file)` line in `CMakeLists.txt`.
+2. Add `NAME` to the loops or stingers list in `tuning.h`.
 
 ## Running it
 

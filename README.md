@@ -9,6 +9,7 @@ The volume you set is remembered, so the device starts at the same level after b
 Work in progress. See [docs/plan.md](docs/plan.md).
 
 - Brown noise mixed with a rain loop and random thunder at a fixed low volume through the Pico-Audio board.
+- The channels of the mix (generators, loops, stingers) are set in `tuning.h`, each with its own level, and stingers with their own gaps.
 - The BOOTSEL button on the Pico cycles the full mix, the samples alone and silence (test only).
 - Hardware in use: the Pico 2 and the Pico-Audio board with its speakers. The screen, joystick and potentiometer are not used yet.
 
@@ -37,7 +38,7 @@ The sound files are already converted and committed. To change or add sounds, se
 1. Power the device over USB. The mix of brown noise, rain and random thunder starts at once.
 2. Press the BOOTSEL button to cycle: the full mix, the samples alone (no noise), silence.
 
-The volume and the level of each source are constants in `tuning.h`: change them and rebuild.
+The volume and the channels of the mix are constants in `tuning.h`: change them and rebuild.
 
 ## Documentation
 

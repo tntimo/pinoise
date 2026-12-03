@@ -1,5 +1,4 @@
-// Plays quiet brown noise mixed with the rain loop and random thunder through the
-// Pico-Audio board.
+// Plays the mix of the channels in tuning.h through the Pico-Audio board.
 #include <new>
 #include "pico/stdlib.h"
 #include "hardware/watchdog.h"
@@ -7,7 +6,6 @@
 #include "gain.h"
 #include "i2s_out.h"
 #include "mixer.h"
-#include "sounds.h"
 #include "tuning.h"
 
 // Output rate: the rate of the QOA samples and the noise (rate_hz in their .info
@@ -37,28 +35,26 @@ int main() {
     stdio_init_all(); // enables USB reset so picotool can reflash without BOOTSEL
     static I2sOut out(PIN_DIN, PIN_BCK, SAMPLE_RATE);
 
-    // The sources: the noise, then one per embedded sample.
-    static NoiseSource noise("Brown noise", NOISE_MATCH_DB, NOISE_LEVEL);
-    alignas(SampleSource) static unsigned char sample_storage[SOUND_COUNT][sizeof(SampleSource)];
-    static constexpr uint SOURCE_COUNT = 1 + SOUND_COUNT;
-    static Source* sources[SOURCE_COUNT];
-    sources[0] = &noise;
-    for (uint i = 0; i < SOUND_COUNT; ++i) {
-        const SoundFile& f = SOUNDS[i];
-        sources[1 + i] = new (sample_storage[i]) SampleSource(
-            f.name,
-            f.match_db,
-            SAMPLE_LEVEL,
-            f.begin,
-            f.end,
-            SAMPLE_RATE,
-            f.preemphasis,
-            f.kind == SoundKind::LOOP,
-            STINGER_GAP_MIN_S,
-            STINGER_GAP_MAX_S
-        );
+    // One source per channel in tuning.h, built in static storage.
+    static constexpr uint FUNCTION_COUNT = sizeof(FUNCTIONS) / sizeof(FunctionChannel);
+    static constexpr uint LOOP_COUNT = sizeof(LOOPS) / sizeof(LoopChannel);
+    static constexpr uint STINGER_COUNT = sizeof(STINGERS) / sizeof(StingerChannel);
+    static constexpr uint SAMPLE_COUNT = LOOP_COUNT + STINGER_COUNT;
+    alignas(GeneratorSource) static unsigned char function_storage[FUNCTION_COUNT][sizeof(GeneratorSource)];
+    alignas(SampleSource) static unsigned char sample_storage[SAMPLE_COUNT][sizeof(SampleSource)];
+    static Source* sources[FUNCTION_COUNT + SAMPLE_COUNT];
+    uint count = 0;
+    uint samples = 0;
+    for (uint i = 0; i < FUNCTION_COUNT; ++i) {
+        sources[count++] = new (function_storage[i]) GeneratorSource(FUNCTIONS[i]);
     }
-    static Mixer mixer(sources, SOURCE_COUNT,volume_gain(VOLUME_LEVEL));
+    for (uint i = 0; i < LOOP_COUNT; ++i) {
+        sources[count++] = new (sample_storage[samples++]) SampleSource(LOOPS[i], SAMPLE_RATE);
+    }
+    for (uint i = 0; i < STINGER_COUNT; ++i) {
+        sources[count++] = new (sample_storage[samples++]) SampleSource(STINGERS[i], SAMPLE_RATE);
+    }
+    static Mixer mixer(sources, count, volume_gain(VOLUME_LEVEL));
     static Controls controls(mixer, SAMPLE_RATE);
 
     while (pump(mixer, out)) {}
