@@ -48,7 +48,7 @@ Requires the [Raspberry Pi Pico SDK](https://www.raspberrypi.com/documentation/m
 2. Hold BOOTSEL while plugging the Pico into USB.
 3. Copy `build/pinoise.uf2` to the drive that appears.
 
-To change or add sounds, see [sounds/README.md](sounds/README.md). Default volumes are in [tuning.h](tuning.h).
+To change or add sounds, see [sounds/README.md](sounds/README.md). Default volumes are in [tuning.h](src/tuning.h).
 
 ---
 

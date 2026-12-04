@@ -38,16 +38,16 @@ pico_sdk_init()
 set(SOUNDS_TABLE ${CMAKE_CURRENT_BINARY_DIR}/sounds_table.cpp)
 
 add_executable(pinoise
-        pinoise.cpp
-        bootsel.cpp
-        controls.cpp
-        i2s_out.cpp
-        lcd.cpp
-        mixer.cpp
-        noise.cpp
-        qoa_impl.c
-        screen.cpp
-        settings.cpp
+        src/pinoise.cpp
+        src/bootsel.cpp
+        src/controls.cpp
+        src/i2s_out.cpp
+        src/lcd.cpp
+        src/mixer.cpp
+        src/noise.cpp
+        src/qoa_impl.c
+        src/screen.cpp
+        src/settings.cpp
         ${SOUNDS_TABLE}
 )
 
@@ -150,7 +150,7 @@ pico_set_program_name(pinoise "pinoise")
 pico_set_program_version(pinoise "0.1")
 
 # Generate PIO header
-pico_generate_pio_header(pinoise ${CMAKE_CURRENT_LIST_DIR}/i2s.pio)
+pico_generate_pio_header(pinoise ${CMAKE_CURRENT_LIST_DIR}/src/i2s.pio)
 
 # Modify the below lines to enable/disable output over UART/USB
 pico_enable_stdio_uart(pinoise 0)
@@ -162,7 +162,7 @@ target_link_libraries(pinoise
 
 # Add the standard include files to the build
 target_include_directories(pinoise PRIVATE
-        ${CMAKE_CURRENT_LIST_DIR}
+        ${CMAKE_CURRENT_LIST_DIR}/src
         ${CMAKE_CURRENT_BINARY_DIR}/generated
         ${CMAKE_CURRENT_LIST_DIR}/third_party/qoa
 )

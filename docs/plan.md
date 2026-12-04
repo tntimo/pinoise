@@ -6,7 +6,7 @@ Each milestone is specified in [requirements.md](requirements.md).
 
 Milestone 2 is built and heard on the device (levels still being tuned by ear). Milestone 3 runs on the device, with the checks below still open:
 
-- Brown noise, a rain loop and random thunder are mixed and sent to the Pico-Audio board over I2S (PIO, pins in [hardware.md](hardware.md#pins-and-breadboard-wiring)). The output rate is the samples' rate, 22.05 kHz, so nothing is resampled. The I2S slots are 32 bits to keep the bit clock inside the DAC's range (see [i2s.pio](../i2s.pio)).
+- Brown noise, a rain loop and random thunder are mixed and sent to the Pico-Audio board over I2S (PIO, pins in [hardware.md](hardware.md#pins-and-breadboard-wiring)). The output rate is the samples' rate, 22.05 kHz, so nothing is resampled. The I2S slots are 32 bits to keep the bit clock inside the DAC's range (see [i2s.pio](../src/i2s.pio)).
 - The samples are QOA files embedded in flash and decoded one frame at a time. Their rate, pre-emphasis and level come from the `.info` files (CMake reads them), see [requirements.md](requirements.md#milestone-2-audio-samples).
 - Sample prep normalizes in float to -3 dBFS before encoding. The sources (both samples and the noise) are leveled by ISO 532-1 perceived loudness, not peak. Background: [theory.md](theory.md).
 - DMA plays a ring buffer, so decoding and the BOOTSEL read do not interrupt the audio.
@@ -15,7 +15,7 @@ Milestone 2 is built and heard on the device (levels still being tuned by ear). 
 - Levels and on/off switches are saved to flash ([volume persistence](requirements.md#volume-persistence)).
 - The BOOTSEL button cycles test modes: all on, the samples alone (noise off, to compare their levels), then all off. Playback starts on power-up, as last set.
 - Everything tuned by ear is in `tuning.h`, including the channels of the mix: lists of generators, loops and stingers, each with its own default level, and stingers with their own min and max gap.
-- Code is split by job:
+- Code is in `src/`, split by job:
   - `pinoise.cpp`: main, builds the sources, the watchdog loop.
   - `mixer.h`, `mixer.cpp`: faders, generator and sample sources, the mix. `channels.h`: the types of the channel lists.
   - `i2s_out.*`: PIO, DMA and the ring.
@@ -29,7 +29,7 @@ Milestone 2 is built and heard on the device (levels still being tuned by ear). 
 
 Milestone 1 is done. Not done: gray noise.
 
-To check on the device: the screen's orientation and key order, that volumes and switches survive unplugging and flashing new firmware, and that the audio has no gap when a save erases a sector (first once both sectors are full, see `SLOTS` in [settings.h](../settings.h)).
+To check on the device: the screen's orientation and key order, that volumes and switches survive unplugging and flashing new firmware, and that the audio has no gap when a save erases a sector (first once both sectors are full, see `SLOTS` in [settings.h](../src/settings.h)).
 
 | Milestone | Scope |
 | --- | --- |
@@ -52,3 +52,4 @@ To check on the device: the screen's orientation and key order, that volumes and
 - [requirements.md](requirements.md): what the device must do, milestones, decisions, open questions.
 - [hardware.md](hardware.md): parts, pins and breadboard wiring.
 - [theory.md](theory.md): audio theory behind the rate, codec, loudness and looping choices, with a nomenclature.
+- [research_notes/](research_notes/): source notes from research.

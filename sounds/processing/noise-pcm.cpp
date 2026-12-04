@@ -3,7 +3,7 @@
 // Usage: noise-pcm RATE SECONDS
 #include <cstdio>
 #include <cstdlib>
-#include "../../noise.h"
+#include "../../src/noise.h"
 
 int main(int argc, char** argv) {
     if (argc != 3) return 1;

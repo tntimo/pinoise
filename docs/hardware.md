@@ -60,7 +60,7 @@ Optional. Turned half a turn from Waveshare's demo, keys on the left:
 | Joystick up / down | down / up |
 | Joystick left / right | right / left |
 
-- SPI clock limit: `SPI_BAUD` in [lcd.cpp](../lcd.cpp).
+- SPI clock limit: `SPI_BAUD` in [lcd.cpp](../src/lcd.cpp).
 - Keys and joystick connect to ground, using the internal pull-ups.
 
 ### Screen pins
