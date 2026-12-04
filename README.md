@@ -8,10 +8,12 @@ The volume you set is remembered, so the device starts at the same level after b
 
 Work in progress. See [docs/plan.md](docs/plan.md).
 
-- Brown noise mixed with a rain loop and random thunder at a fixed low volume through the Pico-Audio board.
-- The channels of the mix (generators, loops, stingers) are set in `tuning.h`, each with its own level, and stingers with their own gaps.
-- The BOOTSEL button on the Pico cycles the full mix, the samples alone and silence (test only).
-- Hardware in use: the Pico 2 and the Pico-Audio board with its speakers. The screen, joystick and potentiometer are not used yet.
+- Brown noise mixed with a rain loop and random thunder through the Pico-Audio board.
+- With the Pico-LCD-1.3: a bar for the whole mix and one per channel, set with the joystick, a key to switch each on or off, and a display that turns off when idle.
+- Volumes and on/off switches are remembered across power cycles.
+- The channels of the mix (generators, loops, stingers) are set in `tuning.h`, each with its own default level, and stingers with their own gaps.
+- The BOOTSEL button on the Pico cycles all on, the samples alone and all off (test only).
+- Hardware in use: the Pico 2, the Pico-Audio board with its speakers and, optionally, the screen. The potentiometer is not used.
 
 ## Supported hardware
 
@@ -35,10 +37,25 @@ The sound files are already converted and committed. To change or add sounds, se
 
 ## Use
 
-1. Power the device over USB. The mix of brown noise, rain and random thunder starts at once.
-2. Press the BOOTSEL button to cycle: the full mix, the samples alone (no noise), silence.
+Power the device over USB. It starts at once, as it was last set: at first, the mix of brown noise, rain and random thunder.
 
-The volume and the channels of the mix are constants in `tuning.h`: change them and rebuild.
+With the screen, held with the four keys on the left:
+
+| Control | Action |
+| --- | --- |
+| Joystick left / right | Select a bar: `ALL` (the whole mix) or a channel |
+| Joystick up / down | Raise or lower its volume (hold to repeat) |
+| Top key (power icon) | Switch it off and on again, keeping its volume |
+| Second key (bulb icon) | Turn the display off |
+| Other two keys | Not used yet |
+
+The display also goes off after a minute without a press. Any key or the joystick turns it back on, without doing anything else.
+
+Volumes and switches are saved 2 seconds after the last change.
+
+The BOOTSEL button works with or without the screen. It cycles: all on, the samples alone (no noise), all off.
+
+Channels and default volumes are set in `tuning.h`. Saved settings win over the defaults, until you change the list of channels or erase the flash (`picotool erase`, then flash again).
 
 ## Documentation
 

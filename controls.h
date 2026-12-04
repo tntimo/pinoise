@@ -1,6 +1,6 @@
-// User input. For now the BOOTSEL button, which cycles test modes: every source
-// at its default level, the recordings alone (to compare their levels), then
-// silence.
+// User input: the joystick and keys of the screen board, and the BOOTSEL button.
+// What each does: "Use" in README.md. BOOTSEL's mode with the recordings alone is
+// there to compare their levels.
 #pragma once
 #include <stdint.h>
 #include "mixer.h"
@@ -12,20 +12,37 @@ public:
         uint32_t rate
     );
 
-    // Call after each mixed block, with its frame count. Reads the button every
-    // 100 ms: the usual rule of thumb for a press to feel instant, and much longer
-    // than a contact bounce (a few ms), so one press is almost never read twice.
+    // Call after each mixed block, with its frame count.
     void update(uint32_t frames);
 
-private:
-    enum class Mode { MIX, SAMPLES, OFF };
+    // Index of the selected fader (Mixer::fader).
+    uint32_t selected() const { return selected_; }
 
-    void poll();
+    // True while the display should be lit.
+    bool lit() const { return lit_; }
+
+private:
+    // In the order of the pins in controls.cpp.
+    enum Button { POWER, LIGHT, KEY_3, KEY_4, PRESS, UP, DOWN, LEFT, RIGHT, BUTTON_COUNT };
+    enum class Mode { ALL, SAMPLES, OFF };
+
+    // The test mode the switches are in now, ALL if in neither of the others.
+    Mode mode() const;
+
+    void poll_screen_board();
+    // True on a new press, and again while held, for up and down.
+    bool fired(Button button);
+    void poll_bootsel();
     void apply(Mode mode);
 
     Mixer& mixer_;
     const uint32_t poll_frames_;
     uint32_t elapsed_ = 0;
-    bool was_pressed_ = false;
-    Mode mode_ = Mode::MIX;
+    uint32_t polls_ = 0;
+    uint32_t held_[BUTTON_COUNT] = {}; // polls each button has been down
+    uint32_t selected_ = 0;
+    uint32_t idle_polls_ = 0;
+    bool lit_ = true;
+    bool wait_release_ = false; // the press that changed the light is still down
+    bool bootsel_was_pressed_ = false;
 };

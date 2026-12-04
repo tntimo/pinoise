@@ -27,8 +27,9 @@ void Mixer::mix(uint32_t* out, uint32_t n) {
         int32_t gain = s.gain();
         if (gain != 0) s.add_to(sum_, n, gain);
     }
+    int32_t master = master_.gain();
     for (uint32_t i = 0; i < n; ++i) {
-        uint16_t s = (uint16_t)scale(soft_limit(sum_[i]), gain_);
+        uint16_t s = (uint16_t)scale(soft_limit(sum_[i]), master);
         out[i] = ((uint32_t)s << 16) | s;
     }
 }

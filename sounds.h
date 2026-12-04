@@ -5,7 +5,7 @@
 
 // The sample rate is SAMPLE_RATE_HZ for all, checked by CMake.
 struct SoundFile {
-    const char* name; // the file name without the freesound id and author
+    const char* name; // the name given to add_sound
     const uint8_t* begin;
     const uint8_t* end;
     float preemphasis; // the filter the file was encoded with

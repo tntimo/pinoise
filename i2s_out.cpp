@@ -26,10 +26,9 @@ I2sOut::I2sOut(
     dma_channel_configure(dma_channel_, &c, &pio->txf[sm], ring_, dma_encode_endless_transfer_count(), false);
 }
 
-uint32_t I2sOut::free_frames() const {
+uint32_t I2sOut::queued_frames() const {
     uint32_t read = ((uint32_t)dma_channel_hw_addr(dma_channel_)->read_addr - (uint32_t)ring_) / 4;
-    uint32_t queued = (write_ - read) & (RING_FRAMES - 1);
-    return RING_FRAMES - 1 - queued;
+    return (write_ - read) & (RING_FRAMES - 1);
 }
 
 void I2sOut::write(const uint32_t* frames, uint32_t n) {

@@ -11,7 +11,8 @@
 // Number of volume levels above silent; the dB scale is in gain.h.
 static constexpr int VOLUME_MAX = 64;
 
-// Volume of the whole mix. Range: 0 to VOLUME_MAX.
+// Volume of the whole mix. Range: 0 to VOLUME_MAX. This and the channel levels
+// are defaults: saved settings win.
 static constexpr int VOLUME_LEVEL = 50;
 
 // Volume level 1, the quietest audible one, in dB. Range: -90 (gain.h rounds
@@ -19,8 +20,8 @@ static constexpr int VOLUME_LEVEL = 50;
 // "Volume reference" in docs/hardware.md.
 static constexpr float VOLUME_MIN_DB = -18.0f;
 
-// The channels of the mix: one line each, as many as wanted. The names are the
-// generators in channels.h and the samples in CMakeLists.txt (add_sound).
+// The channels of the mix: one line each, up to Screen::MAX_BARS - 1. The names
+// are the generators in channels.h and the samples in CMakeLists.txt (add_sound).
 //
 // level: default volume of the channel, a manual gain on top of its base gain
 // (the measured match_db, see "Level matching" in docs/requirements.md). Lower

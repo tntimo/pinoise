@@ -7,7 +7,7 @@
 // Reads the BOOTSEL button (flash chip select pin), from raspberrypi/pico-examples
 // picoboard/button. Runs from RAM with interrupts off. The wait loop is the
 // example's value; estimated at 20-40 us (150 MHz, unmeasured), well under the
-// time the DMA ring holds (see RING_FRAMES in mixer.h).
+// time the DMA ring holds (see QUEUE_FRAMES in pinoise.cpp).
 bool __no_inline_not_in_flash_func(bootsel_pressed)() {
     uint32_t flags = save_and_disable_interrupts();
     hw_write_masked(

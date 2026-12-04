@@ -4,10 +4,9 @@
 #include <stdint.h>
 #include "pico/stdlib.h"
 
-// Frames queued for the PIO. 2048 frames (93 ms at 22.05 kHz) cover decoding
-// one QOA frame (estimated about 1 ms, unmeasured) and the BOOTSEL read. A power
-// of two, for the DMA ring wrap.
-static constexpr uint32_t RING_FRAMES_LOG2 = 11;
+// Ring size, a power of two for the DMA wrap. 8192 frames (32 KB) is the DMA's
+// largest, needed for ERASE_QUEUE_FRAMES (pinoise.cpp).
+static constexpr uint32_t RING_FRAMES_LOG2 = 13;
 static constexpr uint32_t RING_FRAMES = 1u << RING_FRAMES_LOG2;
 
 class I2sOut {
@@ -22,11 +21,10 @@ public:
         uint32_t rate
     );
 
-    // Frames that fit in the ring now. One frame stays empty: a full ring would
-    // look like an empty one.
-    uint32_t free_frames() const;
+    // Frames in the ring that have not played yet.
+    uint32_t queued_frames() const;
 
-    // Queues n frames, n at most free_frames().
+    // Queues n frames. Keep under RING_FRAMES queued: full looks like empty.
     void write(const uint32_t* frames, uint32_t n);
 
     // Starts playing the queued frames.

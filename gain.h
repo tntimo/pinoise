@@ -27,8 +27,7 @@ inline int32_t scale(int32_t sample, int32_t gain) {
     return (int32_t)(((int64_t)sample * gain) >> 15);
 }
 
-// Gain of a source: its match_db (the gain that levels it against the other
-// sources) combined with its volume level.
-inline int32_t source_gain(float match_db, int level) {
+// Gain of a fader: its fixed match_db combined with its volume level.
+inline int32_t fader_gain(float match_db, int level) {
     return scale(db_gain(match_db), volume_gain(level));
 }

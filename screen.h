@@ -1,0 +1,56 @@
+// What the screen shows: the legends of the four keys down the left edge, and one
+// vertical bar per fader of the mixer, with its name and level.
+#pragma once
+#include <stdint.h>
+#include "icons.h"
+#include "lcd.h"
+#include "mixer.h"
+
+class Screen {
+public:
+    // Shown as the value of a fader that is off.
+    static constexpr char OFF_TEXT[] = "OFF";
+    // Selection frame of a bar column: gap to the column edges, which keeps
+    // neighbouring columns apart, and line width, readable on the small screen.
+    static constexpr int FRAME_MARGIN = 1;
+    static constexpr int FRAME_LINE = 2;
+    // Width of the key legends: an icon and a 5 pixel margin on each side, which
+    // leaves the bars 200 pixels, five of the narrowest columns.
+    static constexpr int LEGEND_W = ICON_SIZE * TEXT_SCALE + 2 * 5;
+    static constexpr int BARS_W = LCD_SIZE - LEGEND_W;
+    // Narrowest column of a bar: OFF_TEXT inside the selection frame.
+    static constexpr int MIN_COLUMN_W =
+        (sizeof(OFF_TEXT) - 1) * CHAR_W - TEXT_SCALE + 2 * (FRAME_MARGIN + FRAME_LINE);
+    static constexpr uint32_t MAX_BARS = BARS_W / MIN_COLUMN_W;
+
+    // The mixer has at most MAX_BARS faders.
+    explicit Screen(Mixer& mixer);
+
+    // Sets up the display and draws everything. Blocks: call before audio starts.
+    void init(uint32_t selected);
+
+    void set_light(bool on);
+
+    // Redraws at most one changed bar (under 10 ms, unmeasured). False when none
+    // changed.
+    bool update(uint32_t selected);
+
+private:
+    // What a bar looks like.
+    struct Look {
+        int level;
+        bool on;
+        bool audible; // on, and the master is on
+        bool selected;
+        bool operator==(const Look& o) const {
+            return level == o.level && on == o.on && audible == o.audible && selected == o.selected;
+        }
+    };
+
+    Look look(uint32_t i, uint32_t selected);
+    void draw_legends();
+    void draw_bar(uint32_t i, const Look& look);
+
+    Mixer& mixer_;
+    Look shown_[MAX_BARS];
+};

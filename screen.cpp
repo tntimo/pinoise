@@ -1,0 +1,130 @@
+#include "screen.h"
+#include <stdio.h>
+#include "tuning.h"
+
+// Greens on black, little blue light for a bedside.
+static constexpr uint16_t BACKGROUND = rgb(0, 0, 0);
+static constexpr uint16_t LIT = rgb(40, 190, 80);
+static constexpr uint16_t DIM = rgb(90, 90, 90);
+static constexpr uint16_t TRACK = rgb(12, 36, 18);
+static constexpr uint16_t TEXT = rgb(120, 180, 130);
+static constexpr uint16_t SELECTION = rgb(190, 255, 190);
+
+// The board's four keys line up with the centres of the four quarters of the
+// screen, where Waveshare's demo draws them.
+static constexpr int KEY_COUNT = 4;
+static constexpr int KEY_SPACING = LCD_SIZE / KEY_COUNT;
+
+// Vertical layout of a bar column. The bar is 3 pixels per level.
+static constexpr int BAR_TOP = 12;
+static constexpr int BAR_H = 3 * VOLUME_MAX;
+static constexpr int BAR_BOTTOM = BAR_TOP + BAR_H;
+static constexpr int VALUE_Y = BAR_BOTTOM + 10;
+static constexpr int FRAME_BOTTOM = LCD_SIZE - Screen::FRAME_MARGIN;
+static_assert(VALUE_Y + CHAR_H <= FRAME_BOTTOM - Screen::FRAME_LINE, "VOLUME_MAX makes the bars too tall");
+
+// Horizontal layout, from the left of a column: the name, then the bar.
+static constexpr int NAME_X = 6;
+static constexpr int BAR_X = NAME_X + CHAR_H + 3;
+static constexpr int BAR_RIGHT_MARGIN = 6;
+
+// The icon of each key, top to bottom; null for an unused key, shown as "-".
+static constexpr const Icon* LEGENDS[KEY_COUNT] = {&POWER_ICON, &BULB_ICON, nullptr, nullptr};
+
+static void draw_icon(
+    int x,
+    int y,
+    const Icon& icon
+) {
+    for (int row = 0; row < ICON_SIZE; ++row) {
+        for (int column = 0; column < ICON_SIZE; ++column) {
+            if (icon[row][column] != '#') continue;
+            lcd_fill(x + column * TEXT_SCALE, y + row * TEXT_SCALE, TEXT_SCALE, TEXT_SCALE, TEXT);
+        }
+    }
+}
+
+// Draws text centred in the width w from x.
+static void draw_centred(
+    int x,
+    int w,
+    int y,
+    const char* text,
+    uint16_t color
+) {
+    lcd_text(x + (w - lcd_text_width(text)) / 2, y, text, color, BACKGROUND);
+}
+
+Screen::Screen(Mixer& mixer)
+    : mixer_(mixer) {}
+
+void Screen::init(uint32_t selected) {
+    lcd_init();
+    lcd_fill(0, 0, LCD_SIZE, LCD_SIZE, BACKGROUND);
+    draw_legends();
+    // No fader looks like this, so every bar is drawn.
+    for (Look& shown : shown_) shown.level = -1;
+    while (update(selected)) {}
+    set_light(true);
+}
+
+void Screen::set_light(bool on) {
+    lcd_backlight(on);
+}
+
+bool Screen::update(uint32_t selected) {
+    for (uint32_t i = 0; i < mixer_.fader_count(); ++i) {
+        Look now = look(i, selected);
+        if (now == shown_[i]) continue;
+        shown_[i] = now;
+        draw_bar(i, now);
+        return true;
+    }
+    return false;
+}
+
+Screen::Look Screen::look(uint32_t i, uint32_t selected) {
+    const Fader& fader = mixer_.fader(i);
+    bool audible = fader.on() && mixer_.master().on();
+    return {fader.level(), fader.on(), audible, i == selected};
+}
+
+void Screen::draw_legends() {
+    for (int key = 0; key < KEY_COUNT; ++key) {
+        int centre = key * KEY_SPACING + KEY_SPACING / 2;
+        if (LEGENDS[key]) {
+            int size = ICON_SIZE * TEXT_SCALE;
+            draw_icon((LEGEND_W - size) / 2, centre - size / 2, *LEGENDS[key]);
+        } else {
+            draw_centred(0, LEGEND_W, centre - CHAR_H / 2, "-", TEXT);
+        }
+    }
+}
+
+void Screen::draw_bar(uint32_t i, const Look& look) {
+    int column_w = BARS_W / (int)mixer_.fader_count();
+    int x = LEGEND_W + (int)i * column_w;
+
+    uint16_t frame = look.selected ? SELECTION : BACKGROUND;
+    int frame_x = x + FRAME_MARGIN;
+    int frame_w = column_w - 2 * FRAME_MARGIN;
+    int frame_h = FRAME_BOTTOM - FRAME_MARGIN;
+    lcd_fill(frame_x, FRAME_MARGIN, frame_w, FRAME_LINE, frame);
+    lcd_fill(frame_x, FRAME_BOTTOM - FRAME_LINE, frame_w, FRAME_LINE, frame);
+    lcd_fill(frame_x, FRAME_MARGIN, FRAME_LINE, frame_h, frame);
+    lcd_fill(frame_x + frame_w - FRAME_LINE, FRAME_MARGIN, FRAME_LINE, frame_h, frame);
+
+    lcd_text_up(x + NAME_X, BAR_BOTTOM, mixer_.fader(i).name(), look.selected ? SELECTION : TEXT, BACKGROUND);
+
+    int bar_w = column_w - BAR_X - BAR_RIGHT_MARGIN;
+    int filled = look.level * BAR_H / VOLUME_MAX;
+    lcd_fill(x + BAR_X, BAR_TOP, bar_w, BAR_H - filled, TRACK);
+    lcd_fill(x + BAR_X, BAR_BOTTOM - filled, bar_w, filled, look.audible ? LIT : DIM);
+
+    char value[sizeof(OFF_TEXT)];
+    if (look.on) snprintf(value, sizeof(value), "%d", look.level);
+    // Clears the width of the longest value before the new one.
+    int widest = lcd_text_width(OFF_TEXT);
+    lcd_fill(x + (column_w - widest) / 2, VALUE_Y, widest, CHAR_H, BACKGROUND);
+    draw_centred(x, column_w, VALUE_Y, look.on ? value : OFF_TEXT, look.audible ? TEXT : DIM);
+}

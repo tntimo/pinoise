@@ -2,8 +2,8 @@
 // generated noise and samples (loops and stingers); a new kind of source is a
 // new Source subclass.
 #pragma once
-#include <atomic>
 #include <stdint.h>
+#include <algorithm>
 #include "channels.h"
 #include "gain.h"
 #include "noise.h"
@@ -14,50 +14,62 @@
 // timeout, long enough that the per-source virtual call is spread over 32 frames.
 static constexpr uint32_t BLOCK_FRAMES = 32;
 
-class Source {
+// A volume control: a level and an on/off switch.
+class Fader {
 public:
-    virtual ~Source() = default;
-
-    // name is for a menu. match_db is the gain that levels the source against
-    // the others (sounds/processing/loudness.py). default_level is the volume
-    // level (gain.h) the source starts at.
-    Source(
+    // name is shown on the screen. match_db is a fixed gain under the level.
+    // default_level is the volume level (gain.h) the fader starts at, on.
+    Fader(
         const char* name,
         float match_db,
         int default_level
     )
-        : name_(name), match_db_(match_db), default_level_(default_level) {
+        : name_(name), match_db_(match_db) {
         set_level(default_level);
     }
 
     const char* name() const { return name_; }
-    int default_level() const { return default_level_; }
 
-    // Volume level of this source in the mix: 0 mutes it, and a muted source
-    // stands still. One thread at a time may set it (the UI's); the mixer reads
-    // the gain once per block, so it sees the old gain or the new one, never a
-    // mix of both.
+    // Volume level, 0 to VOLUME_MAX (set_level clamps), kept while off.
     int level() const { return level_; }
     void set_level(int level) {
-        level_ = level;
-        gain_.store(source_gain(match_db_, level), std::memory_order_relaxed);
+        level_ = std::clamp(level, 0, VOLUME_MAX);
+        apply();
     }
 
-    // Gain the mixer applies to the frames of add_to().
-    int32_t gain() const { return gain_.load(std::memory_order_relaxed); }
+    bool on() const { return on_; }
+    void set_on(bool on) {
+        on_ = on;
+        apply();
+    }
+
+    // 0 when off.
+    int32_t gain() const { return gain_; }
+
+private:
+    void apply() { gain_ = on_ ? fader_gain(match_db_, level_) : 0; }
+
+    const char* name_;
+    float match_db_;
+    int level_ = 0;
+    bool on_ = true;
+    int32_t gain_ = 0;
+};
+
+// A sound in the mix, with its own fader. A silent source stands still.
+class Source : public Fader {
+public:
+    // match_db levels the source against the others
+    // (sounds/processing/loudness.py).
+    using Fader::Fader;
+
+    virtual ~Source() = default;
 
     // Adds the next n frames, times gain, to out.
     virtual void add_to(int32_t* out, uint32_t n, int32_t gain) = 0;
 
     // True for a source that is not a recording.
     virtual bool generated() const { return false; }
-
-private:
-    const char* name_;
-    float match_db_;
-    int default_level_;
-    int level_ = 0;
-    std::atomic<int32_t> gain_{0};
 };
 
 // A generator function, one sample per frame.
@@ -136,18 +148,27 @@ private:
 
 class Mixer {
 public:
-    // Mixes sources[0..count), each at its own level, then applies the master
-    // gain. The sources must outlive the mixer.
+    // Mixes sources[0..count), each through its own fader, then through the
+    // master fader, which starts at master_level. The sources must outlive the
+    // mixer.
     Mixer(
         Source* const* sources,
         uint32_t count,
-        int32_t gain
+        int master_level
     )
-        : sources_(sources), source_count_(count), gain_(gain) {}
+        : sources_(sources), source_count_(count), master_("ALL", 0.0f, master_level) {}
 
-    // The sources, for a menu and for setting their levels.
+    Fader& master() { return master_; }
+
     uint32_t source_count() const { return source_count_; }
     Source& source(uint32_t i) const { return *sources_[i]; }
+
+    // All the faders: the master first, then one per source.
+    uint32_t fader_count() const { return source_count_ + 1; }
+    Fader& fader(uint32_t i) {
+        if (i == 0) return master_;
+        return source(i - 1);
+    }
 
     // Mixes n frames, n at most BLOCK_FRAMES, into out as stereo words: the same
     // 16-bit sample in both halves.
@@ -156,6 +177,6 @@ public:
 private:
     Source* const* sources_;
     const uint32_t source_count_;
-    const int32_t gain_;
+    Fader master_;
     int32_t sum_[BLOCK_FRAMES];
 };

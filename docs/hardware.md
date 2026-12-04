@@ -9,7 +9,7 @@
 | Loudspeakers | Two, included with the audio board, stereo connector, 8 Ω, 5 W. See dimensions below. | Owned |
 | Potentiometer | Mono, 3 pins, value unknown | Owned |
 | Basic components | Jumper wires, resistors, capacitors, push buttons, breadboard | Owned |
-| [Waveshare Pico-LCD-1.3](https://www.waveshare.com/wiki/Pico-LCD-1.3) | 240x240 colour screen, joystick and 4 buttons, female header. | Ordered, expected week of 30 November 2026 |
+| [Waveshare Pico-LCD-1.3](https://www.waveshare.com/wiki/Pico-LCD-1.3) | 240x240 colour screen (ST7789), joystick and 4 keys, female header. Supported, optional. | Owned |
 
 ### Loudspeaker dimensions
 
@@ -50,6 +50,19 @@ The audio board needs 6 connections and does not use GP22. Signals come from the
 - The screen's GPIOs don't clash with the audio board's. GP0, GP1, GP4 to GP7, GP14 and GP22 are used by neither.
 - For breadboard testing, put the Pico on the breadboard. Join the 6 pins to the same positions on the audio board's top sockets with male-to-male jumpers.
 
+### Screen
+
+Optional. Turned half a turn from Waveshare's demo, keys on the left:
+
+| Seen by the user | Waveshare name |
+| --- | --- |
+| Keys, top to bottom | Y, X, B, A |
+| Joystick up / down | down / up |
+| Joystick left / right | right / left |
+
+- SPI clock limit: `SPI_BAUD` in [lcd.cpp](../lcd.cpp).
+- Keys and joystick connect to ground, using the internal pull-ups.
+
 ### Screen pins
 
 GPIOs match the [Waveshare Pico-LCD-1.3 wiki](https://www.waveshare.com/wiki/Pico-LCD-1.3) and [Waveshare's demo code](https://github.com/waveshare/Pico_code/blob/HEAD/Python/Pico-LCD-1.3/Pico-LCD-1.3.py). Pin numbers are from the official Pico 2 pinout.
@@ -78,6 +91,7 @@ GPIOs match the [Waveshare Pico-LCD-1.3 wiki](https://www.waveshare.com/wiki/Pic
 - [Raspberry Pi BOOTSEL button example](https://github.com/raspberrypi/pico-examples/blob/HEAD/picoboard/button/button.c)
 - [Waveshare Pico-Audio product page](https://www.waveshare.com/product/raspberry-pi/boards-kits/pico-audio.htm): headers and onboard parts
 - [Waveshare Pico-LCD-1.3 product page](https://www.waveshare.com/pico-lcd-1.3.htm): screen header and controls
+- [ST7789V datasheet](https://www.rhydolabz.com/documents/33/ST7789.pdf): serial timing, reset, scan direction
 - [Speaker set 100 x 45 x 21 mm](https://www.anodas.lt/en/speaker-5w-8w-100x45x21mm-2pcs-waveshare-14595) and [hole spacing 92 x 36 mm](https://www.pishop.ca/product/waveshare-8-5w-speaker/): Waveshare 14595 listings
 - [Waveshare Pico-Audio package listing](https://www.waveshare.com/pico-audio.htm): speaker rating, 8 Ω, 5 W (lists quantity 1)
 - [Anodas listing](https://www.anodas.lt/en/audio-expansion-2x-speaker-5w-for-raspberry-pi-pico-waveshare-20167): two speakers

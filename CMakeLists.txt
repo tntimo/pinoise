@@ -42,9 +42,12 @@ add_executable(pinoise
         bootsel.cpp
         controls.cpp
         i2s_out.cpp
+        lcd.cpp
         mixer.cpp
         noise.cpp
         qoa_impl.c
+        screen.cpp
+        settings.cpp
         ${SOUNDS_TABLE}
 )
 
@@ -77,7 +80,8 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${NOISE_INFO})
 
 # add_sound(NAME file.qoa): embeds a sample from sounds/qoa/loops or stingers
 # (its kind), with the fields of its .info file, as the constant NAME: declared in
-# sound_names.h (included by sounds.h), defined in sounds_table.cpp.
+# sound_names.h (included by sounds.h), defined in sounds_table.cpp. NAME is also
+# the label on the screen.
 set(SOUND_EMBEDS "")
 set(SOUND_DECLS "")
 set(SOUND_NAMES "")
@@ -98,16 +102,12 @@ function(add_sound constant qoa)
     else()
         message(FATAL_ERROR "${qoa} is not in a loops or stingers folder")
     endif()
-    # The file name without the freesound id and author.
-    get_filename_component(name ${qoa} NAME_WE)
-    string(REGEX REPLACE "^[0-9]+__[^_]*__" "" name ${name})
-
     set(id sound_${constant})
     string(APPEND SOUND_EMBEDS "EMBED(${id}, \"${qoa}\");\n")
     string(APPEND SOUND_DECLS "extern const uint8_t ${id}[], ${id}_end[];\n")
     string(APPEND SOUND_NAMES "extern const ${type} ${constant};\n")
     string(APPEND SOUND_DEFS
-        "const ${type} ${constant} = {{\"${name}\", ${id}, ${id}_end, (float)${preemphasis}, (float)${match}}};\n")
+        "const ${type} ${constant} = {{\"${constant}\", ${id},${id}_end, (float)${preemphasis}, (float)${match}}};\n")
     set(SOUND_EMBEDS "${SOUND_EMBEDS}" PARENT_SCOPE)
     set(SOUND_DECLS "${SOUND_DECLS}" PARENT_SCOPE)
     set(SOUND_NAMES "${SOUND_NAMES}" PARENT_SCOPE)
@@ -124,6 +124,7 @@ target_compile_definitions(
     pinoise PRIVATE
     SAMPLE_RATE_HZ=${SAMPLE_RATE_HZ}
     NOISE_MATCH_DB=${noise_match}
+    PICO_FLASH_ASSUME_CORE1_SAFE=1 # core 1 is never started
 )
 
 file(GENERATE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/generated/sound_names.h CONTENT
@@ -171,7 +172,11 @@ target_link_libraries(pinoise
         hardware_pio
         hardware_clocks
         hardware_dma
+        hardware_flash
+        hardware_pwm
+        hardware_spi
         hardware_watchdog
+        pico_flash
         )
 
 pico_add_extra_outputs(pinoise)
