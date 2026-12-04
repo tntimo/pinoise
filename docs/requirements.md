@@ -20,7 +20,7 @@ These apply to every milestone.
 
 Applies when the volume can be changed at run time and is stored in software. On/off switches are part of the setting.
 
-- `tuning.h` levels are only starting values: saved settings win, also after flashing new firmware. They are dropped only if the list of channels changes.
+- `tuning.h` levels are only starting values: saved settings win, also after flashing new firmware. They are dropped if the list of channels changes, or the flash is erased (`picotool erase`, then flash again).
 - Do not write to flash on every step: turning the volume through several levels would cause many writes. Save once, about 2 s after the last change (a starting value, not measured).
 - If the power is cut within those 2 s, the last change is lost and the device starts at the previously saved volume.
 - Append each value to the next free slot and erase only when the sector is full. At boot, read the last valid entry.
