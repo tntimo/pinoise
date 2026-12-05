@@ -4,7 +4,7 @@ Each milestone is specified in [requirements.md](requirements.md).
 
 ## Current status
 
-Milestone 2 is built and heard on the device (levels still being tuned by ear). Milestone 3 runs on the device, with the checks below still open:
+Milestone 2 is built and heard on the device (levels still being tuned by ear). Milestone 3 runs on the device:
 
 - Brown noise, a rain loop and random thunder are mixed and sent to the Pico-Audio board over I2S (PIO, pins in [hardware.md](hardware.md#pins-and-breadboard-wiring)). The output rate is the samples' rate, 22.05 kHz, so nothing is resampled. The I2S slots are 32 bits to keep the bit clock inside the DAC's range (see [i2s.pio](../src/i2s.pio)).
 - The samples are QOA files embedded in flash and decoded one frame at a time. Their rate, pre-emphasis and level come from the `.info` files (CMake reads them), see [requirements.md](requirements.md#milestone-2-audio-samples).
@@ -12,6 +12,7 @@ Milestone 2 is built and heard on the device (levels still being tuned by ear). 
 - DMA plays a ring buffer, so decoding and the BOOTSEL read do not interrupt the audio.
 - Volume is a set of levels plus mute, evenly spaced in dB. The whole mix and each channel have a level and an on/off switch. Range tuned against the [volume reference](hardware.md#volume-reference).
 - The optional [screen](hardware.md#screen) and its controls work as in [milestone 3](requirements.md#milestone-3-display-and-input). It is drawn without a framebuffer, one bar at a time, between audio blocks.
+- [Animation](requirements.md#animation), set on its own page.
 - Levels and on/off switches are saved to flash ([volume persistence](requirements.md#volume-persistence)). The record now holds the animation faders too and grew to 32 bytes, so older saved settings are dropped once.
 - The BOOTSEL button cycles test modes: all on, the samples alone (noise off, to compare their levels), then all off. Playback starts on power-up, as last set.
 - Everything tuned by ear is in `tuning.h`, including the channels of the mix: lists of generators, loops and stingers, each with its own default level, and stingers with their own min and max gap.
@@ -29,13 +30,11 @@ Milestone 2 is built and heard on the device (levels still being tuned by ear). 
 
 Milestone 1 is done. Not done: gray noise.
 
-To check on the device: that changing pages does not disturb the audio, the screen's orientation and key order, that volumes and switches survive unplugging and flashing new firmware, and that the audio has no gap when a save erases a sector (first once both sectors are full, see `SLOTS` in [settings.h](../src/settings.h)).
-
 | Milestone | Scope |
 | --- | --- |
 | 1 (done) | Brown noise, on/off button, constant volume, watchdog |
 | 2 (on the device, tuning levels) | QOA audio samples (rain, thunder) mixed with the noise |
-| 3 (on the device, checks open) | Display and input controls, saved volume |
+| 3 (on the device) | Display and input controls, saved volume |
 
 ## Sounds
 

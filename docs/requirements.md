@@ -70,7 +70,10 @@ Use the display and its input controls. The device must keep working without the
 
 Changes the sound only. The set and saved volumes do not change.
 
-- **Page:** four faders with the layout and controls of the volumes. An effect runs when both its faders are on.
+- **Wobble:** each channel swells and sinks around its volume by up to the set number of volume levels, following a sine wave. The speed bar is the time of one swing in seconds. The channels run at different speeds against it, by prime percentages (one 11% faster, another 17% slower), so they never fall into step. Stingers do not wobble, they have their own variability.
+- **Fade:** sets how many volume levels the `ALL` volume drops by, never up. Playback starts at the set volume, drops gradually, and after the set minutes (at most 64) stays at the set level minus that drop. A drop that reaches the level ends silent, so the top of the bar fades everything out.
+- **Restart:** wobble and fade start over at power-on and when `ALL` is switched off and on again. Their four faders and switches are saved like the volumes.
+- **Page:** four faders with the layout and controls of the volumes. The two faders of an effect (`WOBBLE` and `WOBBLE_SPEED`, `FADE` and `FADE_MIN`) switch on and off together, and the effect runs while `WOBBLE` or `FADE` is on. All four start off.
 
 Defaults and limits: [tuning.h](../src/tuning.h).
 

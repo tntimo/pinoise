@@ -45,21 +45,25 @@ static constexpr StingerChannel STINGERS[] = {
     {THUNDER, 56, 30, 90},
 };
 
-// Animation: default levels of its four bars, 0 to 64. Saved settings win. A
-// change in dB is relative to the set volume of a sound.
+// Animation: default levels of its four bars, 0 to 64. Saved settings win.
+// Changes in volume levels are relative to the set volume.
 //
-// WOBBLE: how far each sound swings above and below its set volume:
-// 6 dB (WOBBLE_MAX_DB) * level / 64. 22 is up to 2 dB louder and 2 dB quieter.
-static constexpr int WOBBLE_LEVEL = 22;
-// SPEED: how long one swing takes, from 120 s at 0 (WOBBLE_SLOWEST_S) to 10 s at
-// 64 (WOBBLE_FASTEST_S), each level shorter by the same ratio:
-// 120 s * (10 / 120) ^ (level / 64). 24 gives 47 s.
-static constexpr int SPEED_LEVEL = 24;
-// FADE: the final volume change: 12 dB (FADE_MAX_DB) * (level - 32) / 32. The
-// middle, 32, is no change. 16 ends 6 dB quieter than set.
-static constexpr int FADE_LEVEL = 16;
-// MINUTES: time from switch-on to the final change. One level is one minute.
-static constexpr int MINUTES_LEVEL = 60;
+// WOBBLE: how many volume levels each sound swings above and below its set
+// volume. 7 is up to 7 levels louder and 7 quieter.
+static constexpr int WOBBLE_LEVEL = 7;
+// WOBBLE_SPEED: how long one swing takes. One level is one second, at least 1.
+static constexpr int WOBBLE_SPEED_LEVEL = 47;
+// FADE: how many volume levels the mix drops by at the end. 0 is no change,
+// 64 ends silent. A mix set at 50 ends at 30 with 20.
+static constexpr int FADE_LEVEL = 20;
+// FADE_MIN: time from switch-on to the final change. One level is one minute.
+static constexpr int FADE_MIN_LEVEL = 60;
+
+// Speed of each wobbling channel (the stingers do not wobble) against the
+// WOBBLE_SPEED period, in percent, in the order of the channels: 11 is 11% faster,
+// -17 is 17% slower. Prime numbers and different, so the channels never fall into
+// step.
+static constexpr int WOBBLE_PERCENT[] = {11, -17};
 
 // Knee of the soft limiter on the mix (see soft_limit() in mixer.cpp), in sample
 // units. Range: 20785 (lower overflows soft_limit()) to 32767 (full scale, no

@@ -16,9 +16,10 @@ inline int32_t db_gain(float db) {
 
 // Gain for a level from 0 (silent) to VOLUME_MAX (full scale). Levels 1 to
 // VOLUME_MAX are evenly spaced in dB from VOLUME_MIN_DB up to 0 dB, so each step
-// is the same size.
+// is the same size. A level below 0 is silent, above VOLUME_MAX full scale.
 inline int32_t volume_gain(int level) {
     if (level <= 0) return 0;
+    if (level > VOLUME_MAX) level = VOLUME_MAX;
     return db_gain(VOLUME_MIN_DB * (VOLUME_MAX - level) / (VOLUME_MAX - 1));
 }
 

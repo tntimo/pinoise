@@ -45,6 +45,8 @@ public:
 
     // 0 when off.
     int32_t gain() const { return gain_; }
+    // The gain the fader would have at another level.
+    int32_t gain_at(int level) const { return on_ ? fader_gain(match_db_, level) : 0; }
 
 private:
     void apply() { gain_ = on_ ? fader_gain(match_db_, level_) : 0; }
@@ -82,6 +84,9 @@ public:
 
     // True for a source that is not a recording.
     virtual bool generated() const { return false; }
+
+    // True if the animation wobbles its volume. A stinger has its own variability.
+    virtual bool wobbles() const { return true; }
 };
 
 // A generator function, one sample per frame.
@@ -119,6 +124,7 @@ public:
     void add_to(int32_t* out, uint32_t n, int32_t gain) override {
         for (uint32_t i = 0; i < n; ++i) out[i] += scale(frame(), gain);
     }
+    bool wobbles() const override { return loop_; }
 
 private:
     SampleSource(
@@ -160,9 +166,9 @@ private:
 
 class Mixer {
 public:
-    // The faders of the animation: slow changes of the sources' volumes, which
-    // leave their faders as set.
-    enum Animation { WOBBLE, SPEED, FADE, MINUTES, ANIMATION_COUNT };
+    // The faders of the animation: the wobble of the sources' volumes and the
+    // fade of the master volume, which leave their faders as set.
+    enum Animation { WOBBLE, WOBBLE_SPEED, FADE, FADE_MIN, ANIMATION_COUNT };
 
     // Mixes sources[0..count), each through its own fader, then through the
     // master fader, which starts at master_level. The sources must outlive the
@@ -173,8 +179,7 @@ public:
         int master_level
     )
         : sources_(sources), source_count_(count), master_("ALL", 0.0f, master_level) {
-        animation_[WOBBLE].set_on(false);
-        animation_[FADE].set_on(false);
+        for (Fader& fader : animation_) fader.set_on(false);
     }
 
     Fader& master() { return master_; }
@@ -190,6 +195,12 @@ public:
         if (i < volume_count()) return source(i - 1);
         return animation_[i - volume_count()];
     }
+    // Switches fader i. The two faders of an animation effect (WOBBLE and WOBBLE_SPEED,
+    // FADE and FADE_MIN) switch together.
+    void set_on(uint32_t i, bool on) {
+        fader(i).set_on(on);
+        if (i >= volume_count()) fader(volume_count() + ((i - volume_count()) ^ 1)).set_on(on);
+    }
     // Page p, below PAGE_COUNT.
     FaderPage page(uint32_t p) const {
         if (p == VOLUMES_PAGE) return {0, volume_count()};
@@ -201,14 +212,24 @@ public:
     void mix(uint32_t* out, uint32_t n);
 
 private:
+    // Moves the wobble and the fade n frames on.
+    void animate(uint32_t n);
+    // How many volume levels the wobble adds to source i now, negative when it
+    // takes off.
+    int wobble_levels(uint32_t i) const;
+    // How many volume levels the fade has taken off the master by now.
+    int fade_levels() const;
+
     Source* const* sources_;
     const uint32_t source_count_;
     Fader master_;
     Fader animation_[ANIMATION_COUNT] = {
         {"WOBBLE", 0.0f, WOBBLE_LEVEL},
-        {"SPEED", 0.0f, SPEED_LEVEL},
+        {"WOBBLE_SPEED", 0.0f, WOBBLE_SPEED_LEVEL},
         {"FADE", 0.0f, FADE_LEVEL},
-        {"MINUTES", 0.0f, MINUTES_LEVEL},
+        {"FADE_MIN", 0.0f, FADE_MIN_LEVEL},
     };
+    float wobble_s_ = 0.0f;  // since the master was switched on
+    uint32_t on_frames_ = 0; // since the master was switched on
     int32_t sum_[BLOCK_FRAMES];
 };
