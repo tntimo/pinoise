@@ -69,6 +69,9 @@ Use the display and its input controls. The device must keep working without the
 
 Changes the sound only. The set and saved volumes do not change.
 
+- **Wobble:** each channel swells and sinks around its volume, following two sine waves just above and below the set speed.
+- **Fade:** sets the final volume change, down or up. Playback starts at the set volume, moves gradually, and after the set minutes (at most 64) stays at the set volume plus that change.
+- **Restart:** wobble and fade start over at power-on and when `ALL` is switched off and on again. Their four faders and switches are saved like the volumes.
 - **Page:** four faders with the layout and controls of the volumes. An effect runs when both its faders are on.
 
 Defaults and limits: [tuning.h](../src/tuning.h).

@@ -35,12 +35,15 @@ Slow changes of the sound; your volumes stay as set. Same controls.
 | `FADE` | The final volume change: 32 is none, lower ends quieter, higher louder |
 | `MINUTES` | Time to get there, from your set volume at switch-on |
 
+These settings are saved. Wobble and fade start over when you power the device, or switch `ALL` off and on.
+
 ## Status
 
 Work in progress, see the [plan](docs/plan.md).
 
 - Brown noise, a rain loop and random thunder, mixed.
 - A volume and an on/off switch for the whole mix and for each sound.
+- Animation: a wobble of the sounds and a fade after switching on.
 - Settings remembered across power cycles.
 - Optional screen and joystick, with automatic display off.
 

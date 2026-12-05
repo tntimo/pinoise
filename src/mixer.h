@@ -199,6 +199,11 @@ public:
     void mix(uint32_t* out, uint32_t n);
 
 private:
+    // Moves the wobble and the fade n frames on.
+    void animate(uint32_t n);
+    // What the animation adds to the volume of source i now, in dB.
+    float animation_db(uint32_t i) const;
+
     Source* const* sources_;
     const uint32_t source_count_;
     Fader master_;
@@ -208,5 +213,7 @@ private:
         {"FADE", 0.0f, FADE_LEVEL},
         {"MINUTES", 0.0f, MINUTES_LEVEL},
     };
+    float phases_[2] = {};   // of the two wobble waves, in turns
+    uint32_t on_frames_ = 0; // since the master was switched on
     int32_t sum_[BLOCK_FRAMES];
 };

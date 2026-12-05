@@ -61,6 +61,19 @@ static constexpr int FADE_LEVEL = 16;
 // MINUTES: time from switch-on to the final change. One level is one minute.
 static constexpr int MINUTES_LEVEL = 60;
 
+// The largest wobble, above and below the set volume (WOBBLE bar at the top),
+// and the largest fade (FADE bar at either end), in dB.
+static constexpr float WOBBLE_MAX_DB = 6.0f;
+static constexpr float FADE_MAX_DB = 12.0f;
+
+// Time of one swing at the bottom and top of the SPEED bar, in seconds.
+static constexpr float WOBBLE_SLOWEST_S = 120.0f;
+static constexpr float WOBBLE_FASTEST_S = 10.0f;
+
+// The two wobble waves run this fraction above and below the speed, so the
+// wobble grows and dies down about every 4 swings.
+static constexpr float WOBBLE_DETUNE = 0.13f;
+
 // Knee of the soft limiter on the mix (see soft_limit() in mixer.cpp), in sample
 // units. Range: 20785 (lower overflows soft_limit()) to 32767 (full scale, no
 // bend). Lower starts the bend earlier.
