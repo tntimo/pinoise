@@ -7,8 +7,8 @@
 static constexpr uint BUTTON_PINS[] = {
     21, // POWER: key Y
     19, // LIGHT: key X
-    17, // KEY_3: key B
-    15, // KEY_4: key A
+    17, // ANIMATION: key B
+    15, // VOLUMES: key A
     3,  // PRESS
     18, // UP
     2,  // DOWN
@@ -78,7 +78,9 @@ void Controls::poll_screen_board() {
         return;
     }
     if (!lit_) {
-        lit_ = wait_release_ = down;
+        bool wake = down;
+        lit_ = wait_release_ = wake;
+        if (wake) page_ = VOLUMES_PAGE;
         return;
     }
     if (press[LIGHT]) {
@@ -86,9 +88,12 @@ void Controls::poll_screen_board() {
         wait_release_ = true;
         return;
     }
-    if (press[LEFT] && selected_ > 0) --selected_;
-    if (press[RIGHT] && selected_ + 1 < mixer_.fader_count()) ++selected_;
-    Fader& fader = mixer_.fader(selected_);
+    if (press[ANIMATION]) page_ = ANIMATION_PAGE;
+    if (press[VOLUMES]) page_ = VOLUMES_PAGE;
+    uint32_t& selected = selected_[page_];
+    if (press[LEFT] && selected > 0) --selected;
+    if (press[RIGHT] && selected + 1 < page().count) ++selected;
+    Fader& fader = mixer_.fader(page().first + selected);
     if (press[UP]) fader.set_level(fader.level() + LEVEL_STEP);
     if (press[DOWN]) fader.set_level(fader.level() - LEVEL_STEP);
     if (press[POWER]) fader.set_on(!fader.on());

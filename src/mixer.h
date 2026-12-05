@@ -63,6 +63,11 @@ struct FaderPage {
     uint32_t count;
 };
 
+// The pages: volumes, then animation.
+static constexpr uint32_t VOLUMES_PAGE = 0;
+static constexpr uint32_t ANIMATION_PAGE = 1;
+static constexpr uint32_t PAGE_COUNT = 2;
+
 // A sound in the mix, with its own fader. A silent source stands still.
 class Source : public Fader {
 public:
@@ -155,6 +160,10 @@ private:
 
 class Mixer {
 public:
+    // The faders of the animation: slow changes of the sources' volumes, which
+    // leave their faders as set.
+    enum Animation { WOBBLE, SPEED, FADE, MINUTES, ANIMATION_COUNT };
+
     // Mixes sources[0..count), each through its own fader, then through the
     // master fader, which starts at master_level. The sources must outlive the
     // mixer.
@@ -163,18 +172,28 @@ public:
         uint32_t count,
         int master_level
     )
-        : sources_(sources), source_count_(count), master_("ALL", 0.0f, master_level) {}
+        : sources_(sources), source_count_(count), master_("ALL", 0.0f, master_level) {
+        animation_[WOBBLE].set_on(false);
+        animation_[FADE].set_on(false);
+    }
 
     Fader& master() { return master_; }
 
     uint32_t source_count() const { return source_count_; }
     Source& source(uint32_t i) const { return *sources_[i]; }
 
-    // All the faders: the master first, then one per source.
-    uint32_t fader_count() const { return source_count_ + 1; }
+    // All the faders: the master, one per source, then the animation's.
+    uint32_t volume_count() const { return source_count_ + 1; }
+    uint32_t fader_count() const { return volume_count() + ANIMATION_COUNT; }
     Fader& fader(uint32_t i) {
         if (i == 0) return master_;
-        return source(i - 1);
+        if (i < volume_count()) return source(i - 1);
+        return animation_[i - volume_count()];
+    }
+    // Page p, below PAGE_COUNT.
+    FaderPage page(uint32_t p) const {
+        if (p == VOLUMES_PAGE) return {0, volume_count()};
+        return {volume_count(), ANIMATION_COUNT};
     }
 
     // Mixes n frames, n at most BLOCK_FRAMES, into out as stereo words: the same
@@ -185,5 +204,11 @@ private:
     Source* const* sources_;
     const uint32_t source_count_;
     Fader master_;
+    Fader animation_[ANIMATION_COUNT] = {
+        {"WOBBLE", 0.0f, WOBBLE_LEVEL},
+        {"SPEED", 0.0f, SPEED_LEVEL},
+        {"FADE", 0.0f, FADE_LEVEL},
+        {"MINUTES", 0.0f, MINUTES_LEVEL},
+    };
     int32_t sum_[BLOCK_FRAMES];
 };
