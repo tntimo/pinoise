@@ -72,10 +72,11 @@ int main() {
         sources[count++] = new (sample_storage[samples++]) SampleSource(STINGERS[i], SAMPLE_RATE);
     }
     static Mixer mixer(sources, count, VOLUME_LEVEL);
+    static constexpr FaderPage page = {0, FADER_COUNT};
     static Settings settings(mixer, SAMPLE_RATE); // restores the saved levels
     static Controls controls(mixer, SAMPLE_RATE);
     static Screen screen(mixer);
-    screen.init(controls.selected());
+    screen.init(page, controls.selected());
 
     while (pump(mixer, out, QUEUE_FRAMES)) {}
 
@@ -88,7 +89,7 @@ int main() {
 
     while (true) {
         if (!pump(mixer, out, QUEUE_FRAMES)) {
-            screen.update(controls.selected()); // with the queue full
+            screen.update(page, controls.selected()); // with the queue full
             continue;
         }
         watchdog_update();

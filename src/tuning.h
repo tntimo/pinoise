@@ -1,5 +1,5 @@
 // Everything to tune by ear, in one place. Levels are on the volume scale: 0 is
-// silent, VOLUME_MAX is the top (gain 1, no change).
+// silent, 64 (VOLUME_MAX) is the top (gain 1, no change).
 //
 // Levels in dB, for VOLUME_MAX 64 and VOLUME_MIN_DB -18 (formula in gain.h):
 //
@@ -11,8 +11,8 @@
 // Number of volume levels above silent; the dB scale is in gain.h.
 static constexpr int VOLUME_MAX = 64;
 
-// Volume of the whole mix. Range: 0 to VOLUME_MAX. This and the channel levels
-// are defaults: saved settings win.
+// Volume of the whole mix. Range: 0 to 64. This and the channel levels are
+// defaults: saved settings win.
 static constexpr int VOLUME_LEVEL = 50;
 
 // Volume level 1, the quietest audible one, in dB. Range: -90 (gain.h rounds
@@ -25,7 +25,7 @@ static constexpr float VOLUME_MIN_DB = -18.0f;
 //
 // level: default volume of the channel, a manual gain on top of its base gain
 // (the measured match_db, see "Level matching" in docs/requirements.md). Lower
-// levels only turn a channel down. Range: 0 to VOLUME_MAX.
+// levels only turn a channel down. Range: 0 to 64.
 static constexpr FunctionChannel FUNCTIONS[] = {
     // generator, level
     {BROWN_NOISE, 40},

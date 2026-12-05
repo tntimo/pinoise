@@ -1,5 +1,5 @@
 // What the screen shows: the legends of the four keys down the left edge, and one
-// vertical bar per fader of the mixer, with its name and level.
+// vertical bar per fader of a page, with its name and level.
 #pragma once
 #include <stdint.h>
 #include "icons.h"
@@ -23,34 +23,46 @@ public:
         (sizeof(OFF_TEXT) - 1) * CHAR_W - TEXT_SCALE + 2 * (FRAME_MARGIN + FRAME_LINE);
     static constexpr uint32_t MAX_BARS = BARS_W / MIN_COLUMN_W;
 
-    // The mixer has at most MAX_BARS faders.
+    // A page has at most MAX_BARS faders. All are dimmed while the master is off.
     explicit Screen(Mixer& mixer);
 
     // Sets up the display and draws everything. Blocks: call before audio starts.
-    void init(uint32_t selected);
+    void init(
+        const FaderPage& page,
+        uint32_t selected
+    );
 
     void set_light(bool on);
 
-    // Redraws at most one changed bar (under 10 ms, unmeasured). False when none
-    // changed.
-    bool update(uint32_t selected);
+    // Redraws at most one changed bar. False when none changed. Unmeasured: by
+    // the pixel count, about 20 ms for a bar of another page, less otherwise.
+    bool update(
+        const FaderPage& page,
+        uint32_t selected
+    );
 
 private:
     // What a bar looks like.
     struct Look {
+        const Fader* fader;
         int level;
         bool on;
         bool audible; // on, and the master is on
         bool selected;
         bool operator==(const Look& o) const {
-            return level == o.level && on == o.on && audible == o.audible && selected == o.selected;
+            return fader == o.fader && level == o.level && on == o.on && audible == o.audible
+                && selected == o.selected;
         }
     };
 
-    Look look(uint32_t i, uint32_t selected);
     void draw_legends();
-    void draw_bar(uint32_t i, const Look& look);
+    // Draws look in column i of count, over what shown_[i] says is there.
+    void draw_bar(
+        uint32_t i,
+        uint32_t count,
+        const Look& look
+    );
 
     Mixer& mixer_;
-    Look shown_[MAX_BARS];
+    Look shown_[MAX_BARS] = {};
 };
