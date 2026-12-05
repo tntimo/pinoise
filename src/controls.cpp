@@ -93,10 +93,11 @@ void Controls::poll_screen_board() {
     uint32_t& selected = selected_[page_];
     if (press[LEFT] && selected > 0) --selected;
     if (press[RIGHT] && selected + 1 < page().count) ++selected;
-    Fader& fader = mixer_.fader(page().first + selected);
+    uint32_t index = page().first + selected;
+    Fader& fader = mixer_.fader(index);
     if (press[UP]) fader.set_level(fader.level() + LEVEL_STEP);
     if (press[DOWN]) fader.set_level(fader.level() - LEVEL_STEP);
-    if (press[POWER]) fader.set_on(!fader.on());
+    if (press[POWER]) mixer_.set_on(index, !fader.on());
 }
 
 void Controls::poll_bootsel() {

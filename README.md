@@ -27,14 +27,16 @@ The display also turns off when idle. Press any key or the joystick to wake it, 
 
 ### Animation
 
-Slow changes of the sound; your volumes stay as set. Same controls.
+Slow changes of the sound; your volumes stay as set. Same controls, except that the power key switches `WOBBLE` with `WOBBLE_SPEED`, and `FADE` with `FADE_MIN`, together. All start off.
 
 | Bar | Sets |
 | --- | --- |
-| `WOBBLE` | How far the sounds swell and sink |
-| `SPEED` | How fast |
-| `FADE` | The final volume change: 32 is none, lower ends quieter, higher louder |
-| `MINUTES` | Time to get there, from your set volume at switch-on |
+| `WOBBLE` | How many volume levels each sound swells and sinks |
+| `WOBBLE_SPEED` | Seconds of one swing |
+| `FADE` | How many volume levels the mix drops by at the end: 0 is none, 64 ends silent |
+| `FADE_MIN` | Time to get there, from your set volume at switch-on |
+
+These settings are saved. Wobble and fade start over when you power the device, or switch `ALL` off and on.
 
 ## Status
 
@@ -42,6 +44,7 @@ Work in progress, see the [plan](docs/plan.md).
 
 - Brown noise, a rain loop and random thunder, mixed.
 - A volume and an on/off switch for the whole mix and for each sound.
+- Animation: a wobble of the sounds and a fade after switching on.
 - Settings remembered across power cycles.
 - Optional screen and joystick, with automatic display off.
 
