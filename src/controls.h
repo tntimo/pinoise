@@ -15,15 +15,16 @@ public:
     // Call after each mixed block, with its frame count.
     void update(uint32_t frames);
 
-    // Index of the selected fader (Mixer::fader).
-    uint32_t selected() const { return selected_; }
+    // The page to show, and the index of the selected fader on it.
+    FaderPage page() const { return mixer_.page(page_); }
+    uint32_t selected() const { return selected_[page_]; }
 
     // True while the display should be lit.
     bool lit() const { return lit_; }
 
 private:
     // In the order of the pins in controls.cpp.
-    enum Button { POWER, LIGHT, KEY_3, KEY_4, PRESS, UP, DOWN, LEFT, RIGHT, BUTTON_COUNT };
+    enum Button { POWER, LIGHT, PAGE, KEY_4, PRESS, UP, DOWN, LEFT, RIGHT, BUTTON_COUNT };
     enum class Mode { ALL, SAMPLES, OFF };
 
     // The test mode the switches are in now, ALL if in neither of the others.
@@ -40,7 +41,8 @@ private:
     uint32_t elapsed_ = 0;
     uint32_t polls_ = 0;
     uint32_t held_[BUTTON_COUNT] = {}; // polls each button has been down
-    uint32_t selected_ = 0;
+    uint32_t page_ = 0;
+    uint32_t selected_[PAGE_COUNT] = {};
     uint32_t idle_polls_ = 0;
     bool lit_ = true;
     bool wait_release_ = false; // the press that changed the light is still down

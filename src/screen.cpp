@@ -29,7 +29,7 @@ static constexpr int BAR_X = NAME_X + CHAR_H + 3;
 static constexpr int BAR_RIGHT_MARGIN = 6;
 
 // The icon of each key, top to bottom; null for an unused key, shown as "-".
-static constexpr const Icon* LEGENDS[KEY_COUNT] = {&POWER_ICON, &BULB_ICON, nullptr, nullptr};
+static constexpr const Icon* LEGENDS[KEY_COUNT] = {&POWER_ICON, &BULB_ICON, &WAVES_ICON, nullptr};
 
 static void draw_icon(
     int x,
@@ -58,13 +58,14 @@ static void draw_centred(
 Screen::Screen(Mixer& mixer)
     : mixer_(mixer) {}
 
-void Screen::init(uint32_t selected) {
+void Screen::init(
+    const FaderPage& page,
+    uint32_t selected
+) {
     lcd_init();
     lcd_fill(0, 0, LCD_SIZE, LCD_SIZE, BACKGROUND);
     draw_legends();
-    // No fader looks like this, so every bar is drawn.
-    for (Look& shown : shown_) shown.level = -1;
-    while (update(selected)) {}
+    while (update(page, selected)) {}
     set_light(true);
 }
 
@@ -72,21 +73,22 @@ void Screen::set_light(bool on) {
     lcd_backlight(on);
 }
 
-bool Screen::update(uint32_t selected) {
-    for (uint32_t i = 0; i < mixer_.fader_count(); ++i) {
-        Look now = look(i, selected);
+bool Screen::update(
+    const FaderPage& page,
+    uint32_t selected
+) {
+    // Columns beyond this page are forgotten, so they are redrawn on return.
+    for (uint32_t i = page.count; i < MAX_BARS; ++i) shown_[i] = {};
+    for (uint32_t i = 0; i < page.count; ++i) {
+        const Fader& fader = mixer_.fader(page.first + i);
+        bool audible = fader.on() && mixer_.master().on();
+        Look now = {&fader, fader.level(), fader.on(), audible, i == selected};
         if (now == shown_[i]) continue;
+        draw_bar(i, page.count, now);
         shown_[i] = now;
-        draw_bar(i, now);
         return true;
     }
     return false;
-}
-
-Screen::Look Screen::look(uint32_t i, uint32_t selected) {
-    const Fader& fader = mixer_.fader(i);
-    bool audible = fader.on() && mixer_.master().on();
-    return {fader.level(), fader.on(), audible, i == selected};
 }
 
 void Screen::draw_legends() {
@@ -101,9 +103,17 @@ void Screen::draw_legends() {
     }
 }
 
-void Screen::draw_bar(uint32_t i, const Look& look) {
-    int column_w = BARS_W / (int)mixer_.fader_count();
+void Screen::draw_bar(
+    uint32_t i,
+    uint32_t count,
+    const Look& look
+) {
+    int column_w = BARS_W / (int)count;
     int x = LEGEND_W + (int)i * column_w;
+    // Removes what another page left in the column, and right of the last one.
+    if (look.fader != shown_[i].fader) {
+        lcd_fill(x, 0, i + 1 == count ? LCD_SIZE - x : column_w, LCD_SIZE, BACKGROUND);
+    }
 
     uint16_t frame = look.selected ? SELECTION : BACKGROUND;
     int frame_x = x + FRAME_MARGIN;
@@ -114,7 +124,7 @@ void Screen::draw_bar(uint32_t i, const Look& look) {
     lcd_fill(frame_x, FRAME_MARGIN, FRAME_LINE, frame_h, frame);
     lcd_fill(frame_x + frame_w - FRAME_LINE, FRAME_MARGIN, FRAME_LINE, frame_h, frame);
 
-    lcd_text_up(x + NAME_X, BAR_BOTTOM, mixer_.fader(i).name(), look.selected ? SELECTION : TEXT, BACKGROUND);
+    lcd_text_up(x + NAME_X, BAR_BOTTOM, look.fader->name(), look.selected ? SELECTION : TEXT, BACKGROUND);
 
     int bar_w = column_w - BAR_X - BAR_RIGHT_MARGIN;
     int filled = look.level * BAR_H / VOLUME_MAX;

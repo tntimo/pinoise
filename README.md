@@ -1,6 +1,6 @@
 # pinoise
 
-A standalone bedside noise generator for tinnitus, running on a Raspberry Pi Pico 2. It plays brown noise, rain and random thunder through two small loudspeakers, and starts at the volume you last set.
+A bedside noise generator for tinnitus. Built from a Raspberry Pi Pico 2 and Waveshare boards.
 
 ![Testbed prototype: the Pico boards with the screen on, between the two loudspeakers in a temporary cardboard case](docs/testbed-prototype.webp)
 
@@ -20,8 +20,22 @@ With the screen, held with the four keys on the left:
 | Joystick up / down | Change its volume (hold to repeat) |
 | Top key (power icon) | Switch it off or on |
 | Second key (bulb icon) | Turn the display off |
+| Third key (waves icon) | Switch between volumes and animation |
 
 The display also turns off when idle. Press any key or the joystick to wake it.
+
+### Animation
+
+Slow changes of the sound; your volumes stay as set. Same controls.
+
+| Bar | Sets |
+| --- | --- |
+| `WOBBLE` | How far the sounds swell and sink |
+| `SPEED` | How fast |
+| `FADE` | The final volume change: 32 is none, lower ends quieter, higher louder |
+| `MINUTES` | Time to get there, from your set volume at switch-on |
+
+These settings are saved. Wobble and fade start over when you power the device, or switch `ALL` off and on.
 
 ## Status
 
@@ -29,6 +43,7 @@ Work in progress, see the [plan](docs/plan.md).
 
 - Brown noise, a rain loop and random thunder, mixed.
 - A volume and an on/off switch for the whole mix and for each sound.
+- Animation: a wobble of the sounds and a fade after switching on.
 - Settings remembered across power cycles.
 - Optional screen and joystick, with automatic display off.
 
