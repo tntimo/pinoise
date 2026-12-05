@@ -87,7 +87,7 @@ GPIOs match the [Waveshare Pico-LCD-1.3 wiki](https://www.waveshare.com/wiki/Pic
 
 ## Sources
 
-- [Pico 2 datasheet](https://pip-assets.raspberrypi.com/categories/1005-raspberry-pi-pico-2/documents/RP-008299-DS-3-pico-2-datasheet.pdf): analog inputs, no wireless
+- [Pico 2 datasheet](datasheets/pico-2-datasheet.pdf): analog inputs, no wireless
 - [Raspberry Pi BOOTSEL button example](https://github.com/raspberrypi/pico-examples/blob/HEAD/picoboard/button/button.c)
 - [Waveshare Pico-Audio product page](https://www.waveshare.com/product/raspberry-pi/boards-kits/pico-audio.htm): headers and onboard parts
 - [Waveshare Pico-LCD-1.3 product page](https://www.waveshare.com/pico-lcd-1.3.htm): screen header and controls
