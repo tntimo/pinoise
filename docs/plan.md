@@ -12,7 +12,7 @@ Milestone 2 is built and heard on the device (levels still being tuned by ear). 
 - DMA plays a ring buffer, so decoding and the BOOTSEL read do not interrupt the audio.
 - Volume is a set of levels plus mute, evenly spaced in dB. The whole mix and each channel have a level and an on/off switch. Range tuned against the [volume reference](hardware.md#volume-reference).
 - The optional [screen](hardware.md#screen) and its controls work as in [milestone 3](requirements.md#milestone-3-display-and-input). It is drawn without a framebuffer, one bar at a time, between audio blocks.
-- Levels and on/off switches are saved to flash ([volume persistence](requirements.md#volume-persistence)).
+- Levels and on/off switches are saved to flash ([volume persistence](requirements.md#volume-persistence)). The record now holds the animation faders too and grew to 32 bytes, so older saved settings are dropped once.
 - The BOOTSEL button cycles test modes: all on, the samples alone (noise off, to compare their levels), then all off. Playback starts on power-up, as last set.
 - Everything tuned by ear is in `tuning.h`, including the channels of the mix: lists of generators, loops and stingers, each with its own default level, and stingers with their own min and max gap.
 - Code is in `src/`, split by job:
@@ -29,7 +29,7 @@ Milestone 2 is built and heard on the device (levels still being tuned by ear). 
 
 Milestone 1 is done. Not done: gray noise.
 
-To check on the device: the screen's orientation and key order, that volumes and switches survive unplugging and flashing new firmware, and that the audio has no gap when a save erases a sector (first once both sectors are full, see `SLOTS` in [settings.h](../src/settings.h)).
+To check on the device: that changing pages does not disturb the audio, the screen's orientation and key order, that volumes and switches survive unplugging and flashing new firmware, and that the audio has no gap when a save erases a sector (first once both sectors are full, see `SLOTS` in [settings.h](../src/settings.h)).
 
 | Milestone | Scope |
 | --- | --- |
@@ -43,7 +43,7 @@ To check on the device: the screen's orientation and key order, that volumes and
 
 ## Later
 
-- The two unused keys of the screen board.
+- The unused fourth key of the screen board.
 - Equalizer: the brown noise is not adjustable. Add an EQ-like setting to shape its spectrum, as myNoise does.
 - Speaker response in the loudness match: `sounds/processing/loudness.py` assumes a full-range speaker and an assumed playback level, and the first balance it gave was wrong on the board's small speaker. Measure the speaker (a sweep recorded with a phone) and model it.
 

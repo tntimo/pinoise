@@ -20,8 +20,20 @@ With the screen, held with the four keys on the left:
 | Joystick up / down | Change its volume (hold to repeat) |
 | Top key (power icon) | Switch it off or on |
 | Second key (bulb icon) | Turn the display off |
+| Third key (waves icon) | Switch between volumes and animation |
 
 The display also turns off when idle. Press any key or the joystick to wake it.
+
+### Animation
+
+Slow changes of the sound; your volumes stay as set. Same controls.
+
+| Bar | Sets |
+| --- | --- |
+| `WOBBLE` | How far the sounds swell and sink |
+| `SPEED` | How fast |
+| `FADE` | The final volume change: 32 is none, lower ends quieter, higher louder |
+| `MINUTES` | Time to get there, from your set volume at switch-on |
 
 ## Status
 

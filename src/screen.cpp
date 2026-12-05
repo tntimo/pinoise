@@ -29,7 +29,7 @@ static constexpr int BAR_X = NAME_X + CHAR_H + 3;
 static constexpr int BAR_RIGHT_MARGIN = 6;
 
 // The icon of each key, top to bottom; null for an unused key, shown as "-".
-static constexpr const Icon* LEGENDS[KEY_COUNT] = {&POWER_ICON, &BULB_ICON, nullptr, nullptr};
+static constexpr const Icon* LEGENDS[KEY_COUNT] = {&POWER_ICON, &BULB_ICON, &WAVES_ICON, nullptr};
 
 static void draw_icon(
     int x,

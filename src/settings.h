@@ -9,9 +9,9 @@
 
 class Settings {
 public:
-    // Makes a record 16 bytes.
-    static constexpr uint32_t MAX_FADERS = 7;
-    static_assert(MAX_FADERS <= 8, "State::off has one bit per fader");
+    // Makes a record 32 bytes.
+    static constexpr uint32_t MAX_FADERS = 20;
+    static_assert(MAX_FADERS <= 32, "State::off has one bit per fader");
 
     // Restores the saved settings. The mixer has at most MAX_FADERS faders.
     Settings(
@@ -31,7 +31,7 @@ private:
     // The settings of the faders.
     struct State {
         uint8_t levels[MAX_FADERS];
-        uint8_t off; // bit i set: fader i is off
+        uint32_t off; // bit i set: fader i is off
         bool operator==(const State& o) const { return memcmp(this, &o, sizeof(State)) == 0; }
     };
 
