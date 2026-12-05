@@ -56,7 +56,11 @@ int main() {
     static constexpr uint SAMPLE_COUNT = LOOP_COUNT + STINGER_COUNT;
     static constexpr uint FADER_COUNT = 1 + FUNCTION_COUNT + SAMPLE_COUNT; // with the master
     static_assert(FADER_COUNT <= Screen::MAX_BARS, "too many channels in tuning.h for the screen");
-    static_assert(FADER_COUNT <= Settings::MAX_FADERS, "too many channels in tuning.h for the settings");
+    static_assert(Mixer::ANIMATION_COUNT <= Screen::MAX_BARS, "too many animation faders for the screen");
+    static_assert(
+        FADER_COUNT + Mixer::ANIMATION_COUNT <= Settings::MAX_FADERS,
+        "too many channels in tuning.h for the settings"
+    );
     alignas(GeneratorSource) static unsigned char function_storage[FUNCTION_COUNT][sizeof(GeneratorSource)];
     alignas(SampleSource) static unsigned char sample_storage[SAMPLE_COUNT][sizeof(SampleSource)];
     static Source* sources[FUNCTION_COUNT + SAMPLE_COUNT];
@@ -72,11 +76,10 @@ int main() {
         sources[count++] = new (sample_storage[samples++]) SampleSource(STINGERS[i], SAMPLE_RATE);
     }
     static Mixer mixer(sources, count, VOLUME_LEVEL);
-    static constexpr FaderPage page = {0, FADER_COUNT};
     static Settings settings(mixer, SAMPLE_RATE); // restores the saved levels
     static Controls controls(mixer, SAMPLE_RATE);
     static Screen screen(mixer);
-    screen.init(page, controls.selected());
+    screen.init(controls.page(), controls.selected());
 
     while (pump(mixer, out, QUEUE_FRAMES)) {}
 
@@ -89,7 +92,7 @@ int main() {
 
     while (true) {
         if (!pump(mixer, out, QUEUE_FRAMES)) {
-            screen.update(page, controls.selected()); // with the queue full
+            screen.update(controls.page(), controls.selected()); // with the queue full
             continue;
         }
         watchdog_update();

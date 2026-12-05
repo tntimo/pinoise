@@ -20,7 +20,7 @@ These apply to every milestone.
 
 Applies when the volume can be changed at run time and is stored in software. On/off switches are part of the setting.
 
-- `tuning.h` levels are only starting values: saved settings win, also after flashing new firmware. They are dropped if the list of channels changes, or the flash is erased (`picotool erase`, then flash again).
+- `tuning.h` levels are only starting values: saved settings win, also after flashing new firmware. They are dropped if the list of channels or of animation faders changes, or the flash is erased (`picotool erase`, then flash again).
 - Do not write to flash on every step: turning the volume through several levels would cause many writes. Save once, about 2 s after the last change (a starting value, not measured).
 - If the power is cut within those 2 s, the last change is lost and the device starts at the previously saved volume.
 - Append each value to the next free slot and erase only when the sector is full. At boot, read the last valid entry.
@@ -61,9 +61,18 @@ Use the display and its input controls. The device must keep working without the
 - Icon legends for the four keys down the left edge, level with the keys.
 - The top key (power icon) switches the selected bar off and on, keeping its volume.
 - The second key (bulb icon) turns the display off. It also turns off after about a minute without a press.
-- With the display off, a press only turns it on.
-- The other two keys are not assigned yet.
+- With the display off, a press only turns it on, showing the volumes page.
+- The third key (waves icon) shows the [animation](#animation) page. It does nothing if that page is already shown.
+- The fourth key (bars icon) shows the volumes page. It does nothing if that page is already shown.
 - Volumes and on/off switches MUST both be saved, as in [Volume persistence](#volume-persistence).
+
+## Animation
+
+Changes the sound only. The set and saved volumes do not change.
+
+- **Page:** four faders with the layout and controls of the volumes. An effect runs when both its faders are on.
+
+Defaults and limits: [tuning.h](../src/tuning.h).
 
 ## Decisions
 
