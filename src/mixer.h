@@ -56,6 +56,13 @@ private:
     int32_t gain_ = 0;
 };
 
+// The faders shown side by side on one view of the screen: count of the mixer's,
+// from first on.
+struct FaderPage {
+    uint32_t first;
+    uint32_t count;
+};
+
 // A sound in the mix, with its own fader. A silent source stands still.
 class Source : public Fader {
 public:

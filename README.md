@@ -1,6 +1,6 @@
 # pinoise
 
-A standalone bedside noise generator for tinnitus, running on a Raspberry Pi Pico 2. It plays brown noise, rain and random thunder through two small loudspeakers, and starts at the volume you last set.
+A bedside noise generator for tinnitus. Built from a Raspberry Pi Pico 2 and Waveshare boards.
 
 ![Testbed prototype: the Pico boards with the screen on, between the two loudspeakers in a temporary cardboard case](docs/testbed-prototype.webp)
 
