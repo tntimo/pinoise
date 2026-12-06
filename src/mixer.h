@@ -14,28 +14,48 @@
 // timeout, long enough that the per-source virtual call is spread over 32 frames.
 static constexpr uint32_t BLOCK_FRAMES = 32;
 
+// The levels a fader goes through. The value it stands for is level * unit.
+struct Range {
+    int min;
+    int max;
+    int step; // levels per press
+    int unit;
+};
+
+// Volume levels, one level per press.
+static constexpr Range VOLUME_RANGE = {0, VOLUME_MAX, 1, 1};
+// The wobble period, in seconds, and the fade time, in minutes: one level is the
+// step in tuning.h.
+static constexpr Range SECONDS_RANGE = {1, WOBBLE_SPEED_MAX_S / WOBBLE_SPEED_STEP_S, 1, WOBBLE_SPEED_STEP_S};
+static constexpr Range MINUTES_RANGE = {1, FADE_MAX_MINUTES / FADE_STEP_MINUTES, 1, FADE_STEP_MINUTES};
+
 // A volume control: a level and an on/off switch.
 class Fader {
 public:
     // name is shown on the screen. match_db is a fixed gain under the level.
-    // default_level is the volume level (gain.h) the fader starts at, on.
+    // default_level is the level the fader starts at, on. For a volume it is a
+    // volume level (gain.h).
     Fader(
         const char* name,
         float match_db,
-        int default_level
+        int default_level,
+        const Range& range = VOLUME_RANGE
     )
-        : name_(name), match_db_(match_db) {
+        : name_(name), match_db_(match_db), range_(range) {
         set_level(default_level);
     }
 
     const char* name() const { return name_; }
+    const Range& range() const { return range_; }
 
-    // Volume level, 0 to VOLUME_MAX (set_level clamps), kept while off.
+    // Level, within the range (set_level clamps), kept while off.
     int level() const { return level_; }
     void set_level(int level) {
-        level_ = std::clamp(level, 0, VOLUME_MAX);
+        level_ = std::clamp(level, range_.min, range_.max);
         apply();
     }
+    // What the level stands for, shown on the screen.
+    int value() const { return level_ * range_.unit; }
 
     bool on() const { return on_; }
     void set_on(bool on) {
@@ -53,6 +73,7 @@ private:
 
     const char* name_;
     float match_db_;
+    Range range_;
     int level_ = 0;
     bool on_ = true;
     int32_t gain_ = 0;
@@ -70,7 +91,7 @@ static constexpr uint32_t VOLUMES_PAGE = 0;
 static constexpr uint32_t ANIMATION_PAGE = 1;
 static constexpr uint32_t PAGE_COUNT = 2;
 
-// A sound in the mix, with its own fader. A silent source stands still.
+// A channel in the mix, with its own fader. A silent source stands still.
 class Source : public Fader {
 public:
     // match_db levels the source against the others
@@ -84,9 +105,6 @@ public:
 
     // True for a source that is not a recording.
     virtual bool generated() const { return false; }
-
-    // True if the animation wobbles its volume. A stinger has its own variability.
-    virtual bool wobbles() const { return true; }
 };
 
 // A generator function, one sample per frame.
@@ -124,7 +142,6 @@ public:
     void add_to(int32_t* out, uint32_t n, int32_t gain) override {
         for (uint32_t i = 0; i < n; ++i) out[i] += scale(frame(), gain);
     }
-    bool wobbles() const override { return loop_; }
 
 private:
     SampleSource(
@@ -178,7 +195,7 @@ public:
         uint32_t count,
         int master_level
     )
-        : sources_(sources), source_count_(count), master_("ALL", 0.0f, master_level) {
+        : sources_(sources), source_count_(count), master_("MASTER VOLUME", 0.0f, master_level) {
         for (Fader& fader : animation_) fader.set_on(false);
     }
 
@@ -211,24 +228,36 @@ public:
     // 16-bit sample in both halves.
     void mix(uint32_t* out, uint32_t n);
 
+    // The level fader i plays at now: its level with the wobble (a source) or
+    // the fade (the master) applied, 0 when it is off.
+    int playing_level(uint32_t i) const;
+    // True while the wobble acts on source fader i, or the fade on the master.
+    bool animated(uint32_t i) const {
+        if (i == 0) return animation_[FADE].on();
+        return i < volume_count() && animation_[WOBBLE].on();
+    }
+
 private:
+    // How many volume levels the fade has taken off the master by now.
+    int fade_levels() const;
     // Moves the wobble and the fade n frames on.
     void animate(uint32_t n);
     // How many volume levels the wobble adds to source i now, negative when it
     // takes off.
     int wobble_levels(uint32_t i) const;
-    // How many volume levels the fade has taken off the master by now.
-    int fade_levels() const;
 
     Source* const* sources_;
     const uint32_t source_count_;
     Fader master_;
     Fader animation_[ANIMATION_COUNT] = {
-        {"WOBBLE", 0.0f, WOBBLE_LEVEL},
-        {"WOBBLE_SPEED", 0.0f, WOBBLE_SPEED_LEVEL},
-        {"FADE", 0.0f, FADE_LEVEL},
-        {"FADE_MIN", 0.0f, FADE_MIN_LEVEL},
+        // Names are at most BAR_H / CHAR_W = 16 characters (screen.cpp), capitals only (font.h).
+        {"WOBBLE VOLUME", 0.0f, WOBBLE_LEVEL},
+        {"WOBBLE CYCLE SEC", 0.0f, WOBBLE_SPEED_S / SECONDS_RANGE.unit, SECONDS_RANGE},
+        {"FADE DELTA LEVEL", 0.0f, FADE_LEVEL},
+        {"FADE IN MINUTES", 0.0f, FADE_MINUTES / MINUTES_RANGE.unit, MINUTES_RANGE},
     };
+    static_assert(WOBBLE_SPEED_S % SECONDS_RANGE.unit == 0, "WOBBLE_SPEED_S must be a multiple of the step");
+    static_assert(FADE_MINUTES % MINUTES_RANGE.unit == 0, "FADE_MINUTES must be a multiple of the step");
     float wobble_s_ = 0.0f;  // since the master was switched on
     uint32_t on_frames_ = 0; // since the master was switched on
     int32_t sum_[BLOCK_FRAMES];

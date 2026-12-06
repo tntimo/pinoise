@@ -46,12 +46,14 @@ private:
     struct Look {
         const Fader* fader;
         int level;
+        int playing; // the level playing now, 0 when off
+        bool animated; // an animation acts on this bar
         bool on;
         bool audible; // on, and the master is on
         bool selected;
         bool operator==(const Look& o) const {
-            return fader == o.fader && level == o.level && on == o.on && audible == o.audible
-                && selected == o.selected;
+            return fader == o.fader && level == o.level && playing == o.playing && animated == o.animated
+                && on == o.on && audible == o.audible && selected == o.selected;
         }
     };
 

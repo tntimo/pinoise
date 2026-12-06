@@ -12,27 +12,34 @@ void Mixer::animate(uint32_t n) {
         wobble_s_ = 0.0f;
         return;
     }
-    // Counts up to the longest fade, VOLUME_MAX minutes.
-    constexpr uint32_t LONGEST = VOLUME_MAX * FRAMES_PER_MINUTE;
+    // Counts up to the longest fade.
+    constexpr uint32_t LONGEST = MINUTES_RANGE.max * MINUTES_RANGE.unit * FRAMES_PER_MINUTE;
     if (on_frames_ < LONGEST) on_frames_ += n;
     wobble_s_ += (float)n / SAMPLE_RATE_HZ;
 }
 
 int Mixer::wobble_levels(uint32_t i) const {
-    if (!animation_[WOBBLE].on() || !sources_[i]->wobbles()) return 0;
-    uint32_t rank = 0; // among the wobbling sources
-    for (uint32_t j = 0; j < i; ++j) rank += sources_[j]->wobbles();
-    // The WOBBLE_SPEED bar is the period in seconds, one level a second, at least 1.
-    int period = animation_[WOBBLE_SPEED].level();
-    float hertz = (100 + WOBBLE_PERCENT[rank]) / 100.0f / (period > 1 ? period : 1);
+    if (!animation_[WOBBLE].on()) return 0;
+    // The WOBBLE_SPEED bar is the period in seconds.
+    int period = animation_[WOBBLE_SPEED].value();
+    float hertz = (100 + WOBBLE_FASTER_PERCENT[i]) / 100.0f / period;
     return (int)roundf(animation_[WOBBLE].level() * sinf(TWO_PI * hertz * wobble_s_));
 }
 
 int Mixer::fade_levels() const {
     if (!animation_[FADE].on()) return 0;
-    uint64_t length = (uint64_t)animation_[FADE_MIN].level() * FRAMES_PER_MINUTE;
+    uint64_t length = (uint64_t)animation_[FADE_MIN].value() * FRAMES_PER_MINUTE;
     if (on_frames_ >= length) return animation_[FADE].level();
     return animation_[FADE].level() * on_frames_ / length;
+}
+
+int Mixer::playing_level(uint32_t i) const {
+    const Fader& f = i == 0 ? master_ : i < volume_count() ? *sources_[i - 1] : animation_[i - volume_count()];
+    if (!f.on()) return 0;
+    int level = f.level();
+    if (i == 0) level -= fade_levels();
+    else if (i < volume_count()) level += wobble_levels(i - 1);
+    return std::clamp(level, f.range().min, f.range().max);
 }
 
 // Soft limiter for the mix. Below the knee the signal passes unchanged. Above

@@ -16,7 +16,7 @@ With the screen, held with the four keys on the left:
 
 | Control | Action |
 | --- | --- |
-| Joystick left / right | Select the whole mix (`ALL`) or a sound |
+| Joystick left / right | Select the whole mix (`MASTER VOLUME`) or a channel |
 | Joystick up / down | Change its volume (hold to repeat) |
 | Top key (power icon) | Switch it off or on |
 | Second key (bulb icon) | Turn the display off |
@@ -27,24 +27,28 @@ The display also turns off when idle. Press any key or the joystick to wake it, 
 
 ### Animation
 
-Slow changes of the sound; your volumes stay as set. Same controls, except that the power key switches `WOBBLE` with `WOBBLE_SPEED`, and `FADE` with `FADE_MIN`, together. All start off.
+Slow changes of the sound; your volumes stay as set. Same controls, except that the power key switches `WOBBLE VOLUME` with `WOBBLE CYCLE SEC`, and `FADE DELTA LEVEL` with `FADE IN MINUTES`, together. All start off.
 
 | Bar | Sets |
 | --- | --- |
-| `WOBBLE` | How many volume levels each sound swells and sinks |
-| `WOBBLE_SPEED` | Seconds of one swing |
-| `FADE` | How many volume levels the mix drops by at the end: 0 is none, 64 ends silent |
-| `FADE_MIN` | Time to get there, from your set volume at switch-on |
+| `WOBBLE VOLUME` | How many volume levels each channel swells and sinks |
+| `WOBBLE CYCLE SEC` | Seconds of one swing |
+| `FADE DELTA LEVEL` | How many volume levels the mix drops by at the end: 0 is none, a drop at or above your volume ends silent |
+| `FADE IN MINUTES` | Minutes to get there, from your set volume at switch-on |
 
-These settings are saved. Wobble and fade start over when you power the device, or switch `ALL` off and on.
+Limits of each bar: [tuning.h](src/tuning.h).
+
+Beside each bar, a thin line two pixels wide rises to the volume playing now, pale green while an animation moves it: the wobble moves a channel's line, the fade moves the `MASTER VOLUME` one.
+
+These settings are saved. Wobble and fade start over when you power the device, or switch `MASTER VOLUME` off and on.
 
 ## Status
 
 Work in progress, see the [plan](docs/plan.md).
 
 - Brown noise, a rain loop and random thunder, mixed.
-- A volume and an on/off switch for the whole mix and for each sound.
-- Animation: a wobble of the sounds and a fade after switching on.
+- A volume and an on/off switch for the whole mix and for each channel.
+- Animation: a wobble of the channels and a fade after switching on.
 - Settings remembered across power cycles.
 - Optional screen and joystick, with automatic display off.
 

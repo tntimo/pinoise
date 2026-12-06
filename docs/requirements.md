@@ -42,7 +42,7 @@ Mix QOA-encoded samples from flash with the generated noise.
 - Playback rate: the rate of the samples, 22.05 kHz. Nothing is resampled at playback.
 - Pre-emphasis: optional, off by default (`PREEMPHASIS` in the script, undone by the firmware).
 - Level matching: every source has a base gain `match_db`, applied before the volume control, so the sources sound equally loud. The samples have it in their `.info` file, the generated brown noise in `sounds/noise.info`. The mixer MUST use it. It is computed by `sounds/processing/loudness.py` (ISO 532-1). No base gain is above 0 dB, and the build checks it. Each source also has a manual level in `tuning.h`. A soft limiter on the sum handles peaks that add up. Background: [theory.md](theory.md).
-- The `ALL` volume control applies to the mixed output.
+- The `MASTER VOLUME` control applies to the mixed output.
 
 ### Audio buffering
 
@@ -70,10 +70,11 @@ Use the display and its input controls. The device must keep working without the
 
 Changes the sound only. The set and saved volumes do not change.
 
-- **Wobble:** each channel swells and sinks around its volume by up to the set number of volume levels, following a sine wave. The speed bar is the time of one swing in seconds. The channels run at different speeds against it, by prime percentages (one 11% faster, another 17% slower), so they never fall into step. Stingers do not wobble, they have their own variability.
-- **Fade:** sets how many volume levels the `ALL` volume drops by, never up. Playback starts at the set volume, drops gradually, and after the set minutes (at most 64) stays at the set level minus that drop. A drop that reaches the level ends silent, so the top of the bar fades everything out.
-- **Restart:** wobble and fade start over at power-on and when `ALL` is switched off and on again. Their four faders and switches are saved like the volumes.
-- **Page:** four faders with the layout and controls of the volumes. The two faders of an effect (`WOBBLE` and `WOBBLE_SPEED`, `FADE` and `FADE_MIN`) switch on and off together, and the effect runs while `WOBBLE` or `FADE` is on. All four start off.
+- **Wobble:** every channel, stingers too, swells and sinks around its volume by up to the set number of volume levels, following a sine wave. The speed bar is the time of one swing in seconds. The channels run at different speeds against it, by different prime percentages, one per channel in the order of the channels, so they never fall into step.
+- **Fade:** sets how many volume levels the `MASTER VOLUME` drops by, never up. Playback starts at the set volume, drops gradually, and after the set minutes stays at the set level minus that drop. A drop at or above the set volume ends silent, sooner than the set minutes; the top of the bar always fades everything out. `FADE IN MINUTES` is in minutes.
+- **Actual volume:** every bar shows, as a bar two pixels wide touching its side, on the same track, the level playing now. It has the bar's colour, and pale green while the wobble (a channel) or the fade (the `MASTER VOLUME`) acts on it: the wobble moves a channel's, the fade moves the `MASTER VOLUME`'s. It is 0 while the bar is off. It never touches the column's frame.
+- **Restart:** wobble and fade start over at power-on and when `MASTER VOLUME` is switched off and on again. Their four faders and switches are saved like the volumes.
+- **Page:** four faders with the layout and controls of the volumes. The two faders of an effect (`WOBBLE VOLUME` and `WOBBLE CYCLE SEC`, `FADE DELTA LEVEL` and `FADE IN MINUTES`) switch on and off together, and the effect runs while `WOBBLE VOLUME` or `FADE DELTA LEVEL` is on. All four start off.
 
 Defaults and limits: [tuning.h](../src/tuning.h).
 

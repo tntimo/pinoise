@@ -12,7 +12,7 @@ struct Generator {
 };
 
 // NOISE_MATCH_DB comes from sounds/noise.info (CMake).
-inline constexpr Generator BROWN_NOISE = {"BROWN", (float)NOISE_MATCH_DB, brown};
+inline constexpr Generator BROWN_NOISE = {"BROWN NOISE", (float)NOISE_MATCH_DB, brown};
 
 // level is the default volume level of a channel (gain.h).
 struct FunctionChannel {
