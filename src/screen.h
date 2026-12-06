@@ -1,5 +1,5 @@
 // What the screen shows: the legends of the four keys down the left edge, and one
-// vertical bar per fader of a page, with its name and level.
+// vertical bar per fader of a page, with its label and value.
 #pragma once
 #include <stdint.h>
 #include "icons.h"
@@ -14,8 +14,7 @@ public:
     // neighbouring columns apart, and line width, readable on the small screen.
     static constexpr int FRAME_MARGIN = 1;
     static constexpr int FRAME_LINE = 2;
-    // Width of the key legends: an icon and a 5 pixel margin on each side, which
-    // leaves the bars 200 pixels, five of the narrowest columns.
+    // Width of the key legends: an icon and a margin on each side.
     static constexpr int LEGEND_W = ICON_SIZE * TEXT_SCALE + 2 * 5;
     static constexpr int BARS_W = LCD_SIZE - LEGEND_W;
     // Narrowest column of a bar: OFF_TEXT inside the selection frame.
@@ -23,7 +22,7 @@ public:
         (sizeof(OFF_TEXT) - 1) * CHAR_W - TEXT_SCALE + 2 * (FRAME_MARGIN + FRAME_LINE);
     static constexpr uint32_t MAX_BARS = BARS_W / MIN_COLUMN_W;
 
-    // A page has at most MAX_BARS faders. All are dimmed while the master is off.
+    // A page has at most MAX_BARS faders. The bars are dimmed while the master is off.
     explicit Screen(Mixer& mixer);
 
     // Sets up the display and draws everything. Blocks: call before audio starts.

@@ -2,17 +2,17 @@
 
 A bedside noise generator for tinnitus. Built from a Raspberry Pi Pico 2 and Waveshare boards.
 
-![Testbed prototype: the Pico boards with the screen on, between the two loudspeakers in a temporary cardboard case](docs/testbed-prototype.webp)
+![The Pico boards with the screen on, between the two loudspeakers](docs/testbed-prototype.webp)
 
 The testbed prototype, in a temporary cardboard case.
 
 ## Use
 
-Power the device over USB and it starts playing.
+It starts playing as soon as the device is powered.
 
 With the screen, held with the four keys on the left:
 
-<img src="docs/screen.png" alt="The screen: key icons on the left, then a volume bar for the whole mix and one each for brown noise, rain and thunder" width="240">
+<img src="docs/screen.png" alt="The screen: key icons on the left, then a volume bar for the whole mix and one each for brown noise, rain and thunder" width="240"> <img src="docs/screen-animation.png" alt="The animation page: four bars for the wobble and the fade" width="240">
 
 | Control | Action |
 | --- | --- |
@@ -27,18 +27,16 @@ The display also turns off when idle. Press any key or the joystick to wake it, 
 
 ### Animation
 
-Slow changes of the sound; your volumes stay as set. Same controls, except that the power key switches `WOBBLE VOLUME` with `WOBBLE CYCLE SEC`, and `FADE DELTA LEVEL` with `FADE IN MINUTES`, together. All start off.
+Slow changes of the sound; your volumes stay as set. Same controls, except that the power key switches `WOBBLE VOLUME` with `WOBBLE CYCLE SEC`, and `FADE DELTA LEVEL` with `FADE IN MINUTES`, together.
 
 | Bar | Sets |
 | --- | --- |
 | `WOBBLE VOLUME` | How many volume levels each channel swells and sinks |
-| `WOBBLE CYCLE SEC` | Seconds of one swing |
-| `FADE DELTA LEVEL` | How many volume levels the mix drops by at the end: 0 is none, a drop at or above your volume ends silent |
+| `WOBBLE CYCLE SEC` | Seconds of one cycle |
+| `FADE DELTA LEVEL` | How many volume levels the mix drops by at the end |
 | `FADE IN MINUTES` | Minutes to get there, from your set volume at switch-on |
 
-Limits of each bar: [tuning.h](src/tuning.h).
-
-Beside each bar, a thin line two pixels wide rises to the volume playing now, pale green while an animation moves it: the wobble moves a channel's line, the fade moves the `MASTER VOLUME` one.
+Beside each bar, a thin line shows the volume playing now.
 
 These settings are saved. Wobble and fade start over when you power the device, or switch `MASTER VOLUME` off and on.
 
@@ -69,7 +67,3 @@ Requires the [Raspberry Pi Pico SDK](https://www.raspberrypi.com/documentation/m
 3. Copy `build/pinoise.uf2` to the drive that appears.
 
 To change or add sounds, see [sounds/README.md](sounds/README.md). Default volumes are in [tuning.h](src/tuning.h).
-
----
-
-More in [requirements](docs/requirements.md) and [theory](docs/theory.md). License: [LICENSE](LICENSE).

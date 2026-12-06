@@ -1,6 +1,5 @@
-// Mixes any number of sources into blocks of stereo frames. The sources are
-// generated noise and samples (loops and stingers); a new kind of source is a
-// new Source subclass.
+// Mixes the sources into blocks of stereo frames. A source is a generator, a loop
+// or a stinger; a new kind is a new Source subclass.
 #pragma once
 #include <stdint.h>
 #include <algorithm>
@@ -9,9 +8,8 @@
 #include "noise.h"
 #include "sample.h"
 
-// Frames mixed per call. 32 frames are 1.45 ms at 22.05 kHz: short enough that
-// a level change is heard at once and the watchdog is fed far inside its
-// timeout, long enough that the per-source virtual call is spread over 32 frames.
+// Frames mixed per call: short enough to feed the watchdog far inside its timeout
+// and apply gains often, long enough to spread each virtual call over the block.
 static constexpr uint32_t BLOCK_FRAMES = 32;
 
 // The levels a fader goes through. The value it stands for is level * unit.
@@ -19,22 +17,21 @@ struct Range {
     int min;
     int max;
     int step; // levels per press
-    int unit;
+    int unit; // what one level is worth, shown under the bar
 };
 
 // Volume levels, one level per press.
 static constexpr Range VOLUME_RANGE = {0, VOLUME_MAX, 1, 1};
-// The wobble period, in seconds, and the fade time, in minutes: one level is the
-// step in tuning.h.
+// The wobble cycle in seconds and the fade time in minutes: one level is the step
+// in tuning.h.
 static constexpr Range SECONDS_RANGE = {1, WOBBLE_SPEED_MAX_S / WOBBLE_SPEED_STEP_S, 1, WOBBLE_SPEED_STEP_S};
 static constexpr Range MINUTES_RANGE = {1, FADE_MAX_MINUTES / FADE_STEP_MINUTES, 1, FADE_STEP_MINUTES};
 
-// A volume control: a level and an on/off switch.
+// A fader: a level and an on/off switch.
 class Fader {
 public:
-    // name is shown on the screen. match_db is a fixed gain under the level.
-    // default_level is the level the fader starts at, on. For a volume it is a
-    // volume level (gain.h).
+    // name is the label on the screen. match_db is a fixed gain in dB, applied with
+    // the gain of the level. The fader starts on, at default_level.
     Fader(
         const char* name,
         float match_db,
@@ -56,6 +53,12 @@ public:
     }
     // What the level stands for, shown on the screen.
     int value() const { return level_ * range_.unit; }
+    // Sets the level nearest to value, among those a press can reach from the
+    // range's minimum.
+    void set_value(int value) {
+        int level = std::clamp((value + range_.unit / 2) / range_.unit, range_.min, range_.max);
+        set_level(range_.min + (level - range_.min + range_.step / 2) / range_.step * range_.step);
+    }
 
     bool on() const { return on_; }
     void set_on(bool on) {
@@ -79,8 +82,7 @@ private:
     int32_t gain_ = 0;
 };
 
-// The faders shown side by side on one view of the screen: count of the mixer's,
-// from first on.
+// The faders shown side by side on one page: count faders from index first.
 struct FaderPage {
     uint32_t first;
     uint32_t count;
@@ -91,7 +93,7 @@ static constexpr uint32_t VOLUMES_PAGE = 0;
 static constexpr uint32_t ANIMATION_PAGE = 1;
 static constexpr uint32_t PAGE_COUNT = 2;
 
-// A channel in the mix, with its own fader. A silent source stands still.
+// A channel in the mix, and its own fader. The mixer skips a source with gain 0.
 class Source : public Fader {
 public:
     // match_db levels the source against the others
@@ -183,8 +185,8 @@ private:
 
 class Mixer {
 public:
-    // The faders of the animation: the wobble of the sources' volumes and the
-    // fade of the master volume, which leave their faders as set.
+    // The animation faders. The wobble and the fade change the level played, not
+    // the levels of the faders they act on.
     enum Animation { WOBBLE, WOBBLE_SPEED, FADE, FADE_MIN, ANIMATION_COUNT };
 
     // Mixes sources[0..count), each through its own fader, then through the
@@ -195,9 +197,7 @@ public:
         uint32_t count,
         int master_level
     )
-        : sources_(sources), source_count_(count), master_("MASTER VOLUME", 0.0f, master_level) {
-        for (Fader& fader : animation_) fader.set_on(false);
-    }
+        : sources_(sources), source_count_(count), master_("MASTER VOLUME", 0.0f, master_level) {}
 
     Fader& master() { return master_; }
 
@@ -250,7 +250,7 @@ private:
     const uint32_t source_count_;
     Fader master_;
     Fader animation_[ANIMATION_COUNT] = {
-        // Names are at most BAR_H / CHAR_W = 16 characters (screen.cpp), capitals only (font.h).
+        // Labels must fit the bar height (screen.cpp), in the characters of font.h.
         {"WOBBLE VOLUME", 0.0f, WOBBLE_LEVEL},
         {"WOBBLE CYCLE SEC", 0.0f, WOBBLE_SPEED_S / SECONDS_RANGE.unit, SECONDS_RANGE},
         {"FADE DELTA LEVEL", 0.0f, FADE_LEVEL},

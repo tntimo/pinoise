@@ -1,5 +1,5 @@
 ; I2S output, 16-bit stereo in 32-bit slots. OUT pin = DIN, side-set base = BCK,
-; base+1 = LRCK. Each channel is its sample followed by zeros.
+; base+1 = LRCK. Each slot is its sample followed by zeros.
 
 .program i2s
 .side_set 2
@@ -8,7 +8,7 @@
 ; 64 BCK per frame: at 22.05 kHz, BCK is 1.4112 MHz. The PCM5101A PLL needs at
 ; least 1.024 MHz (datasheet SLAS859C, table 11).
 .define public SLOT_BITS 32
-; A loop runs x + 1 times and one more bit follows it.
+; Each jmp x-- loop runs x + 1 times; one more bit follows it.
 .define DATA_COUNT SAMPLE_BITS - 2
 .define PAD_COUNT SLOT_BITS - SAMPLE_BITS - 2
 

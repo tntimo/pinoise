@@ -29,9 +29,9 @@ The screw holes are not flush: the flange sits partway down the side.
 Volume levels in `tuning.h` are tuned against this setup:
 
 - Pico-Audio trimmer at its factory midpoint, as it came out of the box.
-- The board's own speaker.
+- The two included loudspeakers.
 
-With it, -12 dB is low but audible. `VOLUME_MIN_DB` in `tuning.h` is set 6 dB lower, a starting guess to tune by ear. Nothing here was measured. Moving the trimmer or changing the speaker shifts the range: retune `VOLUME_MIN_DB`.
+With it, a volume of -12 dB is low but audible. `VOLUME_MIN_DB` in `tuning.h` is set lower, a starting guess to tune by ear. Nothing here was measured. Moving the trimmer or changing the speaker shifts the range: retune `VOLUME_MIN_DB`.
 
 ## Pins and breadboard wiring
 
@@ -65,7 +65,7 @@ Optional. Turned half a turn from Waveshare's demo, keys on the left:
 
 ### Screen pins
 
-GPIOs match the [Waveshare Pico-LCD-1.3 wiki](https://www.waveshare.com/wiki/Pico-LCD-1.3) and [Waveshare's demo code](https://github.com/waveshare/Pico_code/blob/HEAD/Python/Pico-LCD-1.3/Pico-LCD-1.3.py). Pin numbers are from the official Pico 2 pinout.
+The names are Waveshare's: the turned screen swaps up and down, and left and right (table above). GPIOs match the [Waveshare Pico-LCD-1.3 wiki](https://www.waveshare.com/wiki/Pico-LCD-1.3) and [Waveshare's demo code](https://github.com/waveshare/Pico_code/blob/HEAD/Python/Pico-LCD-1.3/Pico-LCD-1.3.py). Pin numbers are from the official Pico 2 pinout.
 
 | Signal | Pico GPIO | Pico pin no. |
 | --- | --- | --- |

@@ -3,6 +3,7 @@
 #include "pico/stdlib.h"
 #include "hardware/pwm.h"
 #include "hardware/spi.h"
+#include "tuning.h"
 
 // Pins: see "Screen pins" in docs/hardware.md.
 static constexpr uint PIN_DC = 8;
@@ -26,8 +27,8 @@ static constexpr uint8_t SCAN_DIRECTION = 0x70 ^ 0xC0;
 // Turned, the picture starts after the unused lines of the 320 line memory.
 static constexpr int X_OFFSET = 320 - LCD_SIZE;
 
-// Backlight duty: half, as in Waveshare's demo. The PWM wraps at 16 bits.
-static constexpr uint16_t BACKLIGHT_LEVEL = 0x8000;
+// The PWM wraps at 16 bits.
+static constexpr uint16_t BACKLIGHT_LEVEL = UINT16_MAX * BACKLIGHT_PERCENT / 100;
 
 static void command(
     uint8_t code,

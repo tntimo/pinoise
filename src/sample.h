@@ -1,13 +1,15 @@
 #pragma once
+#include <algorithm>
 #include "gain.h"
 #include "qoa.h"
 
-// A mono QOA file played at its own rate, decoded one frame at a time. A loop
-// restarts at the first frame: the file has its seam crossfaded already.
+// A mono QOA file at the output rate, decoded one QOA frame at a time, one output
+// frame per next(). A loop restarts at the first frame: its seam is already
+// crossfaded in the file.
 class Sample {
 public:
-    // preemphasis is the filter the file was encoded with (make-qoa.sh); playing
-    // undoes it, which also lowers the codec noise in the highs.
+    // preemphasis is the coefficient the file was encoded with (make-qoa.sh, 0 is
+    // none); playing undoes it, which also lowers the codec noise in the highs.
     Sample(
         const uint8_t* begin,
         const uint8_t* end,
@@ -18,7 +20,7 @@ public:
         : data_(begin), size_(end - begin), loop_(loop),
           deemphasis_((int32_t)(preemphasis * GAIN_ONE)) {
         header_size_ = qoa_decode_header(data_, size_, &desc_);
-        // Not valid, not mono or not at the output rate: stays silent.
+        // A file that is invalid, not mono or not at the output rate stays silent.
         if (header_size_ == 0 || desc_.channels != 1 || desc_.samplerate != output_rate) {
             size_ = 0;
         }
@@ -33,13 +35,12 @@ public:
         active_ = size_ != 0;
     }
 
-    // Next output frame, at the level of the file.
+    // Next output frame, before any gain.
     int32_t next() {
         if (!active_) return 0;
         // One-pole filter y[n] = x[n] + a * y[n-1], the inverse of the pre-emphasis.
         int32_t y = next_source() + scale(prev_, deemphasis_);
-        if (y > 32767) y = 32767;
-        if (y < -32768) y = -32768;
+        y = std::clamp<int32_t>(y, INT16_MIN, INT16_MAX);
         prev_ = y;
         return y;
     }

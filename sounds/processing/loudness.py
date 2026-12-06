@@ -8,7 +8,7 @@ loud as the quietest of them at its own level. So the gains are never above 0
 dB, and that quietest sound has 0. Playing every sound with its gain makes them
 equally loud to the ear, taking the spectrum into account. Unlike LUFS (K-weighting, made
 for speech and music) it models the equal-loudness contours and the masking
-between critical bands, so it ranks brown noise against rain correctly.
+between critical bands, so it ranks brown noise against rain better.
 
 The loudness depends on the playback level (low sounds lose bass first), so
 the match is exact at the assumed level and approximate elsewhere.
@@ -29,7 +29,7 @@ ANALYSIS_RATE = 48000
 # Assumed playback level: a digital value of 1.0 (full scale) is this many dB
 # SPL at the listener. Nothing was measured. Quiet bedroom listening is about
 # 30-50 dB SPL, and the sounds sit 20-30 dB under full scale (see the .info
-# files), so 80 puts them in that range. Only the shape of the loudness curve
+# files), so 80 puts them a little above that. Only the shape of the loudness curve
 # depends on it, not the order of the sounds.
 FULL_SCALE_DB_SPL = 80.0
 

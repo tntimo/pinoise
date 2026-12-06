@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include "tuning.h"
 
-// Greens on black, little blue light for a bedside.
+// Greens and grey on black, little blue light for a bedside.
 static constexpr uint16_t BACKGROUND = rgb(0, 0, 0);
 static constexpr uint16_t LIT = rgb(40, 190, 80);
 static constexpr uint16_t DIM = rgb(90, 90, 90);
@@ -15,7 +15,8 @@ static constexpr uint16_t SELECTION = rgb(190, 255, 190);
 static constexpr int KEY_COUNT = 4;
 static constexpr int KEY_SPACING = LCD_SIZE / KEY_COUNT;
 
-// Vertical layout of a bar column. The bar is 3 pixels per volume level.
+// Vertical layout of a bar column. The other faders scale to the height of a
+// volume bar.
 static constexpr int BAR_TOP = 12;
 static constexpr int BAR_H = 3 * VOLUME_MAX;
 static constexpr int BAR_BOTTOM = BAR_TOP + BAR_H;
@@ -23,11 +24,11 @@ static constexpr int VALUE_Y = BAR_BOTTOM + 10;
 static constexpr int FRAME_BOTTOM = LCD_SIZE - Screen::FRAME_MARGIN;
 static_assert(VALUE_Y + CHAR_H <= FRAME_BOTTOM - Screen::FRAME_LINE, "VOLUME_MAX makes the bars too tall");
 
-// Horizontal layout, from the left of a column: the name, then the bar.
+// Horizontal layout, from the left of a column: the label, then the bar.
 static constexpr int NAME_X = 6;
 static constexpr int BAR_X = NAME_X + CHAR_H + 3;
-// The thin bar of the level playing now, in the margin, touching the bar, with 3
-// free pixels before the frame.
+// The thin bar of the level playing now, in the margin, touching the bar, with a
+// gap before the frame.
 static constexpr int PLAYING_W = 2;
 static constexpr int BAR_RIGHT_MARGIN = PLAYING_W + 3 + Screen::FRAME_MARGIN + Screen::FRAME_LINE;
 

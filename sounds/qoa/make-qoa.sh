@@ -22,24 +22,24 @@
 # is measured together, so they are comparable.
 set -euo pipefail
 
-# 22.05 kHz mono is the format picked in docs/requirements.md. The firmware
-# plays at the rate of the files: CMake reads it from the .info files.
+# Mono at RATE is the format picked in docs/requirements.md. The firmware plays
+# at the rate of the files: CMake reads it from the .info files.
 RATE=${RATE:-22050}
 # Pre-emphasis a of the filter x[n] - a * x[n-1]; the firmware undoes it. QOA's
 # noise is flat while rain falls toward high frequencies, so it lifts the
 # highs before encoding and the de-emphasis lowers the noise there. 0 is off.
 PREEMPHASIS=${PREEMPHASIS:-0}
-# Top of the 1-2 s range in docs/requirements.md: rain is not stationary, so a
-# longer overlap hides the seam better. It shortens the loop by the same 2 s.
+# Seam crossfade, in seconds. Rain is not stationary, so a longer overlap hides
+# the seam better. It shortens a short recording's loop by the same time.
 FADE=2
-# Longest loop, after the seam. Keeps the flash for more sounds
-# (docs/requirements.md): a longer recording is cut, from its start.
+# Longest loop, in seconds, after the seam. Keeps the flash for more samples
+# (docs/requirements.md): a longer recording is cut to fit.
 LOOP_MAX_S=60
-# True peak after the gain. The sounds are quiet at the source: lifting them
-# fills the 16 bits (so rounding noise is not a factor) and gives the mixer a
-# known level. 3 dB under full scale leaves room for the codec to overshoot.
+# True peak after the gain. The samples are quiet at the source: lifting them
+# fills the 16 bits (rounding noise matters less) and gives the mixer a known
+# level. The margin under full scale leaves room for the codec to overshoot.
 PEAK_DBFS=-3
-# Sounds that must not clip once pre-emphasised: true peak limit.
+# True peak limit, in dBFS, for a file that must not clip once pre-emphasised.
 CLIP_DBFS=0
 
 here=$(cd "$(dirname "$0")" && pwd)

@@ -3,13 +3,13 @@
 #pragma once
 #include <stdint.h>
 
-// The sample rate is SAMPLE_RATE_HZ for all, checked by CMake.
+// Every sample has the output rate, SAMPLE_RATE_HZ: CMake checks it.
 struct SoundFile {
-    const char* name; // the name given to add_sound
+    const char* name; // the name given to add_sound, the label on the screen
     const uint8_t* begin;
     const uint8_t* end;
-    float preemphasis; // the filter the file was encoded with
-    float match_db; // the gain that levels it against the other sources
+    float preemphasis; // coefficient the file was encoded with, 0 is none
+    float match_db; // gain in dB, at most 0, that levels it with the other channels
 };
 
 // A sample is a loop or a stinger by its folder under sounds/qoa.

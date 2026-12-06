@@ -20,7 +20,6 @@ void Mixer::animate(uint32_t n) {
 
 int Mixer::wobble_levels(uint32_t i) const {
     if (!animation_[WOBBLE].on()) return 0;
-    // The WOBBLE_SPEED bar is the period in seconds.
     int period = animation_[WOBBLE_SPEED].value();
     float hertz = (100 + WOBBLE_FASTER_PERCENT[i]) / 100.0f / period;
     return (int)roundf(animation_[WOBBLE].level() * sinf(TWO_PI * hertz * wobble_s_));
@@ -49,9 +48,10 @@ int Mixer::playing_level(uint32_t i) const {
 // 1 at the knee, so there is no kink.
 static int16_t soft_limit(int32_t x) {
     constexpr int32_t KNEE = LIMITER_KNEE;
-    constexpr int32_t ROOM = 32767 - KNEE;
+    constexpr int32_t ROOM = INT16_MAX - KNEE;
     // Larger inputs saturate anyway, and the clamp keeps ROOM * t in 32 bits.
     constexpr int32_t MAX_IN = 200000;
+    static_assert((int64_t)ROOM * (MAX_IN - KNEE) <= INT32_MAX, "LIMITER_KNEE is too low");
     int32_t a = x < 0 ? -x : x;
     if (a > MAX_IN) a = MAX_IN;
     if (a > KNEE) {

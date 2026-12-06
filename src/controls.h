@@ -1,6 +1,6 @@
 // User input: the joystick and keys of the screen board, and the BOOTSEL button.
-// What each does: "Use" in README.md. BOOTSEL's mode with the recordings alone is
-// there to compare their levels.
+// The keys and joystick: "Use" in README.md. BOOTSEL cycles the modes below: all
+// on, samples only (to compare their levels), and off.
 #pragma once
 #include <stdint.h>
 #include "mixer.h"
@@ -27,7 +27,8 @@ private:
     enum Button { POWER, LIGHT, ANIMATION, VOLUMES, PRESS, UP, DOWN, LEFT, RIGHT, BUTTON_COUNT };
     enum class Mode { ALL, SAMPLES, OFF };
 
-    // The test mode the switches are in now, ALL if in neither of the others.
+    // The mode the switches match: OFF if the master is off, SAMPLES if a
+    // generator is off, else ALL.
     Mode mode() const;
 
     void poll_screen_board();
