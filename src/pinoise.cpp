@@ -1,5 +1,5 @@
-// Plays the mix of the channels in tuning.h through the Pico-Audio board, with
-// the screen board, if fitted, to set it.
+// Plays the mix of the channels in tuning.h through the Pico-Audio board. The
+// optional screen board sets the volumes.
 #include <new>
 #include "pico/stdlib.h"
 #include "hardware/watchdog.h"
@@ -17,12 +17,12 @@ static constexpr uint SAMPLE_RATE = SAMPLE_RATE_HZ;
 static constexpr uint PIN_DIN = 26;
 static constexpr uint PIN_BCK = 27; // LRCK is BCK + 1 (GP28)
 
-// Queue in normal play, which delays level changes. 2048 frames (93 ms) cover a
-// QOA frame decode (about 1 ms, unmeasured), the BOOTSEL read, a screen bar and
-// a flash page program.
+// Queue in normal play; it delays level changes. It must outlast a QOA frame
+// decode (about 1 ms, unmeasured), the BOOTSEL read, a screen bar and a flash
+// page program.
 static constexpr uint32_t QUEUE_FRAMES = 2048;
 
-// Queue before a flash sector erase: 350 ms, over the erase's maximum ("Audio
+// Queue before a flash sector erase, longer than the erase's maximum ("Audio
 // buffering" in docs/requirements.md).
 static constexpr uint32_t ERASE_QUEUE_FRAMES = SAMPLE_RATE * 350 / 1000;
 static_assert(ERASE_QUEUE_FRAMES < RING_FRAMES, "the ring is too short");
@@ -88,9 +88,8 @@ int main() {
     while (pump(mixer, out, QUEUE_FRAMES)) {}
 
     // The loop feeds the watchdog only after mixing a block, which needs the
-    // ring to drain, so a hang or a stalled DMA/PIO reboots. It does not check
-    // that the output is correct. The real firmware must also feed only after
-    // any other tasks have checked in.
+    // ring to drain, so a hang or a stalled DMA/PIO reboots. The output itself is
+    // not checked.
     watchdog_enable(WATCHDOG_TIMEOUT_MS, true);
     out.start();
 

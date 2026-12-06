@@ -33,8 +33,6 @@ project(pinoise C CXX ASM)
 # Initialise the Raspberry Pi Pico SDK
 pico_sdk_init()
 
-# Add executable. Default name is the project name, version 0.1
-
 set(SOUNDS_TABLE ${CMAKE_CURRENT_BINARY_DIR}/sounds_table.cpp)
 
 add_executable(pinoise
@@ -51,8 +49,8 @@ add_executable(pinoise
         ${SOUNDS_TABLE}
 )
 
-# info_field(VAR file key): VAR gets the value of key= in a sample's .info file,
-# which a sample must have.
+# info_field(VAR file key): sets VAR to the value of key= in an .info file. The
+# key must exist.
 function(info_field var info key)
     file(STRINGS ${info} line REGEX "^${key}=")
     string(REPLACE "${key}=" "" value "${line}")

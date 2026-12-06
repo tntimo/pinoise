@@ -4,17 +4,17 @@
 #include "noise.h"
 #include "sounds.h"
 
-// A function that makes sound, one sample per output frame.
+// A generator: a function that returns one sample per output frame.
 struct Generator {
-    const char* name;
-    float match_db; // the gain that levels it against the other sources
+    const char* name; // the label on the screen
+    float match_db; // gain in dB, at most 0, that levels it with the other channels
     int16_t (*next)();
 };
 
 // NOISE_MATCH_DB comes from sounds/noise.info (CMake).
 inline constexpr Generator BROWN_NOISE = {"BROWN NOISE", (float)NOISE_MATCH_DB, brown};
 
-// level is the default volume level of a channel (gain.h).
+// level is the starting volume level of a channel (gain.h).
 struct FunctionChannel {
     const Generator& generator;
     int level;

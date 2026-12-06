@@ -2,8 +2,7 @@
 
 The audio facts behind pinoise: rate, bit depth, codec, loudness, looping. Only what applies to this device: mono, 22.05 kHz, QOA from flash, a small speaker, quiet bedtime levels.
 
-Figures about "the rain" were measured on the first 20 s of `483114__karinalarasart__by-the-window-rain.wav`, mixed to mono, resampled to 22.05 kHz with scipy and encoded with `qoaconv` with plain rounding. That is not the rain the firmware plays now (`553390`).
-
+Figures about "the rain" were measured on the first 20 s of `483114__karinalarasart__by-the-window-rain.wav`, mixed to mono, resampled to 22.05 kHz with scipy and encoded with `qoaconv` with plain rounding.
 ## Nomenclature
 
 | Term | Meaning |
@@ -44,7 +43,7 @@ Figures about "the rain" were measured on the first 20 s of `483114__karinalaras
 At 22.05 kHz the Nyquist frequency is 11.025 kHz.
 
 - Resampling to 22.05 kHz uses a lowpass filter. soxr's default keeps the bandwidth up to 0.913 of Nyquist (10.07 kHz) and starts blocking at Nyquist (11.025 kHz) ([soxr.h](https://raw.githubusercontent.com/chirlu/soxr/master/src/soxr.h)).
-- Energy of the rain source by band, relative to the total: below 2 kHz 0 dB, 2-5 kHz -15.9, 5-8 kHz -22.1, 8-11 kHz -23.8, 11-16 kHz -27.6, above 16 kHz -32.0. Cutting at 11 kHz drops about 1/500 of the energy.
+- Energy of the rain source by band, relative to the band below 2 kHz: 0 dB there, 2-5 kHz -15.9, 5-8 kHz -22.1, 8-11 kHz -23.8, 11-16 kHz -27.6, above 16 kHz -32.0. Cutting at 11 kHz drops about 1/400 of the energy.
 - A 32 kHz rate (Nyquist 16 kHz) is an option in `make-qoa.sh` (`RATE=32000`).
 
 ## Bit depth and level before encoding
@@ -55,7 +54,7 @@ Rain peaking at -15.6 dBFS with -38 dBFS RMS (about 412 LSB):
 
 - SNR after rounding as it is: 101.1 - 38.0 = 63.1 dB.
 - If the file is first made louder in float, so its peak is -3 dBFS (+12.6 dB), the SNR is 63.1 + 12.6 = 75.7 dB.
-- QOA's own noise (about -65 dBFS, see below) is 36 dB above the rounding noise either way.
+- QOA's own noise (about -65 dBFS, see below) is 36 dB above the rounding noise at the original level, and rises with any gain, so normalizing does not help against it.
 - The rain encoded quiet and normalized differed by +0.7 dB SNR.
 
 ## QOA
@@ -80,7 +79,7 @@ From [qoa.h](https://raw.githubusercontent.com/phoboslab/qoa/master/qoa.h):
 
 ### Noise
 
-QOA noise follows the signal level: the scale factor tracks the residual. So the SNR stays flat from about -15 to -35 dBFS RMS. These figures come from a simulation on synthetic signals; no published measurement exists.
+QOA noise follows the signal level: the scale factor tracks the residual. So the SNR stays flat from about -15 to -35 dBFS RMS. The white, pink and brown rows come from a simulation on synthetic signals, the rain row from a measurement. No published measurement of QOA noise was found.
 
 | Signal | SNR |
 | --- | --- |

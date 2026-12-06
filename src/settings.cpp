@@ -3,12 +3,9 @@
 #include "pico/stdlib.h"
 #include "pico/flash.h"
 
-// Two sectors below the last one, left free for erratum RP2350-E10, as the SDK
-// does (pico_flash_bank_instance).
-static constexpr uint32_t STORE_OFFSET = PICO_FLASH_SIZE_BYTES - 3 * FLASH_SECTOR_SIZE;
-
-// Quiet time before a save, so several steps write once.
-static constexpr uint32_t SAVE_DELAY_S = 2;
+// The sectors below the last, which stays free for erratum RP2350-E10, as in the
+// SDK (pico_flash_bank_instance).
+static constexpr uint32_t STORE_OFFSET = PICO_FLASH_SIZE_BYTES - (Settings::SECTORS + 1) * FLASH_SECTOR_SIZE;
 
 // End of the firmware image, from the SDK's linker script.
 extern "C" char __flash_binary_end;
@@ -30,7 +27,7 @@ Settings::Settings(
     uint32_t rate
 )
     : mixer_(mixer), delay_frames_(SAVE_DELAY_S * rate), seed_(HASH_START) {
-    static_assert(VOLUME_MAX <= UINT8_MAX);
+    static_assert(VOLUME_MAX <= UINT16_MAX && WOBBLE_SPEED_MAX_S <= UINT16_MAX && FADE_MAX_MINUTES <= UINT16_MAX);
     hard_assert((uintptr_t)&__flash_binary_end <= XIP_BASE + STORE_OFFSET);
 
     for (uint32_t i = 0; i < mixer_.fader_count(); ++i) {
@@ -47,7 +44,7 @@ Settings::Settings(
     saved_.state = current();
     saved_.sequence = newest ? newest->sequence : 0;
     seen_ = saved_.state;
-    // With no valid record, saving starts as after the last slot: in sector 0.
+    // With no valid record, the first save goes to slot 0 of sector 0.
     advance(newest ? newest - &stored(0) : SLOTS - 1);
 }
 
@@ -72,7 +69,7 @@ uint32_t Settings::check(const Record& record) const {
 
 void Settings::advance(uint32_t last) {
     uint32_t sector = last / SECTOR_SLOTS;
-    // The next blank slot of the same sector: a cut write leaves a used one.
+    // The next blank slot of the same sector; a write cut by power leaves a used one.
     for (uint32_t slot = last + 1; slot < (sector + 1) * SECTOR_SLOTS; ++slot) {
         if (blank(slot, 1)) {
             next_slot_ = slot;
@@ -88,7 +85,7 @@ Settings::State Settings::current() const {
     State state = {};
     for (uint32_t i = 0; i < mixer_.fader_count(); ++i) {
         const Fader& fader = mixer_.fader(i);
-        state.levels[i] = (uint8_t)fader.level();
+        state.values[i] = (uint16_t)fader.value();
         if (!fader.on()) state.off |= 1u << i;
     }
     return state;
@@ -97,7 +94,7 @@ Settings::State Settings::current() const {
 void Settings::restore(const State& state) {
     for (uint32_t i = 0; i < mixer_.fader_count(); ++i) {
         Fader& fader = mixer_.fader(i);
-        fader.set_level(state.levels[i]);
+        fader.set_value(state.values[i]);
         fader.set_on(!(state.off & (1u << i)));
     }
 }

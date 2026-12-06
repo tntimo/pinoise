@@ -1,6 +1,7 @@
 #include "controls.h"
 #include "pico/stdlib.h"
 #include "bootsel.h"
+#include "tuning.h"
 
 // In the order of Controls::Button, with the board turned: see "Screen" in
 // docs/hardware.md.
@@ -16,16 +17,13 @@ static constexpr uint BUTTON_PINS[] = {
     16, // RIGHT
 };
 
-// A read every 20 ms: longer than contact bounce, still feels instant.
+// The interval is longer than contact bounce and still feels instant.
 static constexpr uint32_t POLLS_PER_SECOND = 50;
-// BOOTSEL is read every 5th poll (100 ms), as its read stops interrupts.
+// BOOTSEL is read on every such poll only, as its read stops interrupts.
 static constexpr uint32_t BOOTSEL_POLLS = 5;
-// A held up or down repeats after 400 ms (longer than a deliberate single press),
-// then every 100 ms.
-static constexpr uint32_t REPEAT_DELAY_POLLS = 20;
-static constexpr uint32_t REPEAT_POLLS = 5;
-// The display light goes off after a minute without a press.
-static constexpr uint32_t LIGHT_TIMEOUT_POLLS = 60 * POLLS_PER_SECOND;
+static constexpr uint32_t REPEAT_DELAY_POLLS = KEY_REPEAT_DELAY_MS * POLLS_PER_SECOND / 1000;
+static constexpr uint32_t REPEAT_POLLS = KEY_REPEAT_MS * POLLS_PER_SECOND / 1000;
+static constexpr uint32_t LIGHT_TIMEOUT_POLLS = LIGHT_TIMEOUT_S * POLLS_PER_SECOND;
 
 Controls::Controls(
     Mixer& mixer,
@@ -57,7 +55,8 @@ bool Controls::fired(Button button) {
     uint32_t held = ++held_[button];
     if (held == 1) return true;
     if (button != UP && button != DOWN) return false;
-    return held > REPEAT_DELAY_POLLS && (held - REPEAT_DELAY_POLLS) % REPEAT_POLLS == 0;
+    uint32_t since_press = held - 1;
+    return since_press > REPEAT_DELAY_POLLS && (since_press - REPEAT_DELAY_POLLS) % REPEAT_POLLS == 0;
 }
 
 void Controls::poll_screen_board() {

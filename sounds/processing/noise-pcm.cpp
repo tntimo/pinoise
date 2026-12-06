@@ -1,4 +1,4 @@
-// Writes seconds of the firmware's brown noise (noise.cpp) as raw 16-bit
+// Writes SECONDS seconds of the firmware's brown noise (noise.cpp) as raw 16-bit
 // mono PCM to stdout, so make-qoa.sh can measure it like the samples.
 // Usage: noise-pcm RATE SECONDS
 #include <cstdio>
