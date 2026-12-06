@@ -45,25 +45,31 @@ static constexpr StingerChannel STINGERS[] = {
     {THUNDER, 56, 30, 90},
 };
 
-// Animation: default levels of its four bars, 0 to 64. Saved settings win.
-// Changes in volume levels are relative to the set volume.
+// Animation: default levels of its four bars. Saved settings win. Changes are
+// relative to the set volume.
 //
-// WOBBLE: how many volume levels each sound swings above and below its set
-// volume. 7 is up to 7 levels louder and 7 quieter.
-static constexpr int WOBBLE_LEVEL = 7;
-// WOBBLE_SPEED: how long one swing takes. One level is one second, at least 1.
-static constexpr int WOBBLE_SPEED_LEVEL = 47;
-// FADE: how many volume levels the mix drops by at the end. 0 is no change,
-// 64 ends silent. A mix set at 50 ends at 30 with 20.
-static constexpr int FADE_LEVEL = 20;
-// FADE_MIN: time from switch-on to the final change. One level is one minute.
-static constexpr int FADE_MIN_LEVEL = 60;
+// WOBBLE: how many volume levels each channel swings above and below its set
+// volume. Range: 0 to 64.
+static constexpr int WOBBLE_LEVEL = 5;
+// WOBBLE_SPEED: how long one swing takes, in seconds. The bar goes from one step
+// to the maximum, a step per press.
+static constexpr int WOBBLE_SPEED_STEP_S = 5;
+static constexpr int WOBBLE_SPEED_MAX_S = 300;
+static constexpr int WOBBLE_SPEED_S = 50;
+// FADE: how many volume levels the mix drops by at the end. Range: 0 to 64.
+// A drop at or above the set volume ends silent, sooner than FADE_MINUTES. A mix set
+// at 50 ends at 30 with 20, and silent with 50 or more.
+static constexpr int FADE_LEVEL = 10;
+// FADE_MINUTES: time from switch-on to the final change, in minutes. The bar goes
+// from one step to the maximum, a step per press.
+static constexpr int FADE_STEP_MINUTES = 10;
+static constexpr int FADE_MAX_MINUTES = 600;
+static constexpr int FADE_MINUTES = 180;
 
-// Speed of each wobbling channel (the stingers do not wobble) against the
-// WOBBLE_SPEED period, in percent, in the order of the channels: 11 is 11% faster,
-// -17 is 17% slower. Prime numbers and different, so the channels never fall into
-// step.
-static constexpr int WOBBLE_PERCENT[] = {11, -17};
+// Speed of each channel's wobble against the WOBBLE_SPEED_S period, in percent, in
+// the order of the channels (generators, loops, stingers): 11 is 11% faster, -17 is
+// 17% slower. Prime numbers and different, so the channels never fall into step.
+static constexpr int WOBBLE_FASTER_PERCENT[] = {11, -17, 13};
 
 // Knee of the soft limiter on the mix (see soft_limit() in mixer.cpp), in sample
 // units. Range: 20785 (lower overflows soft_limit()) to 32767 (full scale, no

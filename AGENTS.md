@@ -5,7 +5,7 @@ Keep code and comments short, concise and human readable. No title for a single 
 ## Code
 
 - Change files with the Edit and Write tools only, never with shell or Python scripts. Shell is for builds and tools.
-- Single source of truth: every number, rule and description is defined once. Other places reference it by name or link, in code, comments and docs. If two files need one value, derive it or check it at build or run time.
+- Single source of truth, strictly: every number and rule is defined ONCE. Related values (default, step, maximum) sit on adjacent lines. Never copy a value into a comment, doc or other file: use its name, derive it, or leave it out. The README is the only exception, and it keeps just the essentials. Search the repo for each number you add.
 - Justify every numeric constant with a comment: the derivation or constraint, never an arbitrary value.
 - Everything tuned by ear lives in `tuning.h`, and only that. System constants and math stay with their code.
 

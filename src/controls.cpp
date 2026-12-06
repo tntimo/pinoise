@@ -24,9 +24,6 @@ static constexpr uint32_t BOOTSEL_POLLS = 5;
 // then every 100 ms.
 static constexpr uint32_t REPEAT_DELAY_POLLS = 20;
 static constexpr uint32_t REPEAT_POLLS = 5;
-// Levels per step: with the dB range in tuning.h, under the roughly 1 dB a
-// listener notices, and half as many presses as single levels.
-static constexpr int LEVEL_STEP = 2;
 // The display light goes off after a minute without a press.
 static constexpr uint32_t LIGHT_TIMEOUT_POLLS = 60 * POLLS_PER_SECOND;
 
@@ -95,8 +92,8 @@ void Controls::poll_screen_board() {
     if (press[RIGHT] && selected + 1 < page().count) ++selected;
     uint32_t index = page().first + selected;
     Fader& fader = mixer_.fader(index);
-    if (press[UP]) fader.set_level(fader.level() + LEVEL_STEP);
-    if (press[DOWN]) fader.set_level(fader.level() - LEVEL_STEP);
+    if (press[UP]) fader.set_level(fader.level() + fader.range().step);
+    if (press[DOWN]) fader.set_level(fader.level() - fader.range().step);
     if (press[POWER]) mixer_.set_on(index, !fader.on());
 }
 

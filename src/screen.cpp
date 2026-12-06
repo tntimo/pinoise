@@ -15,7 +15,7 @@ static constexpr uint16_t SELECTION = rgb(190, 255, 190);
 static constexpr int KEY_COUNT = 4;
 static constexpr int KEY_SPACING = LCD_SIZE / KEY_COUNT;
 
-// Vertical layout of a bar column. The bar is 3 pixels per level.
+// Vertical layout of a bar column. The bar is 3 pixels per volume level.
 static constexpr int BAR_TOP = 12;
 static constexpr int BAR_H = 3 * VOLUME_MAX;
 static constexpr int BAR_BOTTOM = BAR_TOP + BAR_H;
@@ -26,7 +26,10 @@ static_assert(VALUE_Y + CHAR_H <= FRAME_BOTTOM - Screen::FRAME_LINE, "VOLUME_MAX
 // Horizontal layout, from the left of a column: the name, then the bar.
 static constexpr int NAME_X = 6;
 static constexpr int BAR_X = NAME_X + CHAR_H + 3;
-static constexpr int BAR_RIGHT_MARGIN = 6;
+// The thin bar of the level playing now, in the margin, touching the bar, with 3
+// free pixels before the frame.
+static constexpr int PLAYING_W = 2;
+static constexpr int BAR_RIGHT_MARGIN = PLAYING_W + 3 + Screen::FRAME_MARGIN + Screen::FRAME_LINE;
 
 // The icon of each key, top to bottom; null for an unused key, shown as "-".
 static constexpr const Icon* LEGENDS[KEY_COUNT] = {&POWER_ICON, &BULB_ICON, &WAVES_ICON, &BARS_ICON};
@@ -82,7 +85,11 @@ bool Screen::update(
     for (uint32_t i = 0; i < page.count; ++i) {
         const Fader& fader = mixer_.fader(page.first + i);
         bool audible = fader.on() && mixer_.master().on();
-        Look now = {&fader, fader.level(), fader.on(), audible, i == selected};
+        uint32_t index = page.first + i;
+        Look now = {
+            &fader, fader.level(), mixer_.playing_level(index), mixer_.animated(index), fader.on(), audible,
+            i == selected,
+        };
         if (now == shown_[i]) continue;
         draw_bar(i, page.count, now);
         shown_[i] = now;
@@ -127,12 +134,21 @@ void Screen::draw_bar(
     lcd_text_up(x + NAME_X, BAR_BOTTOM, look.fader->name(), look.selected ? SELECTION : TEXT, BACKGROUND);
 
     int bar_w = column_w - BAR_X - BAR_RIGHT_MARGIN;
-    int filled = look.level * BAR_H / VOLUME_MAX;
+    int max = look.fader->range().max;
+    int filled = look.level * BAR_H / max;
+    uint16_t fill = look.audible ? LIT : DIM;
     lcd_fill(x + BAR_X, BAR_TOP, bar_w, BAR_H - filled, TRACK);
-    lcd_fill(x + BAR_X, BAR_BOTTOM - filled, bar_w, filled, look.audible ? LIT : DIM);
+    lcd_fill(x + BAR_X, BAR_BOTTOM - filled, bar_w, filled, fill);
+
+    // The level playing now, as a thin bar right against the bar, on the same track.
+    // It is pale while an animation moves it, else it is the bar's colour.
+    int playing_x = x + BAR_X + bar_w;
+    int playing = look.playing * BAR_H / max;
+    lcd_fill(playing_x, BAR_TOP, PLAYING_W, BAR_H - playing, TRACK);
+    lcd_fill(playing_x, BAR_BOTTOM - playing, PLAYING_W, playing, look.animated ? SELECTION : fill);
 
     char value[sizeof(OFF_TEXT)];
-    if (look.on) snprintf(value, sizeof(value), "%d", look.level);
+    if (look.on) snprintf(value, sizeof(value), "%d", look.level * look.fader->range().unit);
     // Clears the width of the longest value before the new one.
     int widest = lcd_text_width(OFF_TEXT);
     lcd_fill(x + (column_w - widest) / 2, VALUE_Y, widest, CHAR_H, BACKGROUND);

@@ -57,8 +57,8 @@ int main() {
     static constexpr uint FADER_COUNT = 1 + FUNCTION_COUNT + SAMPLE_COUNT; // with the master
     static_assert(FADER_COUNT <= Screen::MAX_BARS, "too many channels in tuning.h for the screen");
     static_assert(
-        FUNCTION_COUNT + LOOP_COUNT <= count_of(WOBBLE_PERCENT),
-        "a wobbling channel in tuning.h has no WOBBLE_PERCENT"
+        FUNCTION_COUNT + SAMPLE_COUNT <= count_of(WOBBLE_FASTER_PERCENT),
+        "a channel in tuning.h has no WOBBLE_FASTER_PERCENT"
     );
     static_assert(Mixer::ANIMATION_COUNT <= Screen::MAX_BARS, "too many animation faders for the screen");
     static_assert(
